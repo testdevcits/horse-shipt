@@ -1277,27 +1277,6 @@ exports.cancelSubscription = async (req, res) => {
     }
 
     // ============================
-    // CASE 1: TRIAL PERIOD
-    // Business rule: trial subscriptions cannot be canceled manually.
-    // ============================
-    if (stripeSub.status === "trialing") {
-      return res.status(400).json({
-        success: false,
-        code: "TRIAL_CANCELLATION_NOT_ALLOWED",
-        message:
-          apiResponse.YOU_ARE_CURRENTLY_IN_THE_FREE_TRIAL_PERIOD_CANCELLATION_IS_NOT_AVAILABLE,
-        data: {
-          plan: getStoredSubscriptionPlanType(subscription),
-          status: "trialing",
-          trialEnd: stripeSub.trial_end
-            ? new Date(stripeSub.trial_end * 1000).toISOString()
-            : subscription.trialEnd,
-          cancelAllowed: false,
-        },
-      });
-    }
-
-    // ============================
     // CASE 2: ALREADY CANCELED
     // ============================
     if (stripeSub.status === "canceled") {
@@ -1335,7 +1314,9 @@ exports.cancelSubscription = async (req, res) => {
         plan: getStoredSubscriptionPlanType(subscription),
         status: subscription.status,
         cancelAtPeriodEnd: true,
-        accessValidTill: subscription.currentPeriodEnd,
+        accessValidTill: stripeSub.status === "trialing"
+          ? subscription.trialEnd
+          : subscription.currentPeriodEnd,
       },
     });
   } catch (error) {

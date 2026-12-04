@@ -1,6 +1,22 @@
 {
   "version": 2,
   "fluid": true,
-  "builds": [{ "src": "vercel-entry.js", "use": "@vercel/node" }],
-  "routes": [{ "src": "/(.*)", "dest": "/vercel-entry.js" }]
+  "builds": [
+    {
+      "src": "vercel-entry.js",
+      "use": "@vercel/node"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "/vercel-entry.js"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/internal/trial-reminders",
+      "schedule": "0 * * * *"
+    }
+  ]
 }

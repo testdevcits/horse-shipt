@@ -13,6 +13,8 @@ const {
   isCustomerNotificationEnabled,
 } = require("./notificationPreferences");
 
+const { buildFrontendUrl } = require("./frontendUrl");
+
 const isValidE164 = (phone = "") => /^\+[1-9]\d{9,14}$/.test(phone);
 
 const getTransporter = () => {
@@ -31,7 +33,7 @@ const getTransporter = () => {
   });
 };
 
-const sendCustomerEmail = async ({ to, subject, text }) => {
+const sendCustomerEmail = async ({ to, subject, text, emailAction }) => {
   const transporter = getTransporter();
   if (!transporter || !to) return false;
 
@@ -44,6 +46,8 @@ const sendCustomerEmail = async ({ to, subject, text }) => {
       title: subject || "HorseShipt Notification",
       preheader: text,
       body: `<p style="margin:0;">${escapeHtml(text || "").replace(/\n/g, "<br/>")}</p>`,
+      buttonText: emailAction?.buttonText,
+      buttonUrl: emailAction?.buttonUrl,
     }),
   });
 
@@ -80,7 +84,7 @@ const getShipmentLabel = async (shipmentId) => {
   return shipment?.shipmentCode || "your shipment";
 };
 
-const notifyCustomer = async ({ customerId, title, body, emailText, smsText }) => {
+const notifyCustomer = async ({ customerId, title, body, emailText, smsText, emailAction }) => {
   const enabled = await isCustomerNotificationEnabled(customerId, "newMessage");
   if (!enabled) {
     chatLog("notification.skipped", { role: "customer", userId: customerId, reason: "preferences" });
@@ -96,6 +100,7 @@ const notifyCustomer = async ({ customerId, title, body, emailText, smsText }) =
       to: customer.email,
       subject: title,
       text: emailText,
+      emailAction,
     }),
     sendCustomerSms({
       to: customer.phone,
@@ -109,12 +114,12 @@ const notifyCustomer = async ({ customerId, title, body, emailText, smsText }) =
   }));
 };
 
-const notifyShipper = async ({ shipperId, title, emailText, smsText }) => {
+const notifyShipper = async ({ shipperId, title, emailText, smsText, emailAction }) => {
   const messageSettings = await getShipperChannelSettings(shipperId, "message");
 
   const tasks = [];
   if (messageSettings.email) {
-    tasks.push(sendShipperEmail(shipperId, title, emailText));
+    tasks.push(sendShipperEmail(shipperId, title, emailText, emailAction));
   }
   if (messageSettings.sms) {
     tasks.push(sendShipperSms(shipperId, smsText));
@@ -138,7 +143,11 @@ const notifyChatReceiver = async ({
     const preview = messageText || "Image";
     const title = `New chat message for ${shipmentLabel}`;
     const body = `${senderLabel}: ${preview}`;
-    const emailText = `${senderLabel} sent you a chat message for ${shipmentLabel}.\n\n${preview}`;
+    const emailAction = {
+      buttonText: "Sign in to reply",
+      buttonUrl: buildFrontendUrl("/login"),
+    };
+    const emailText = `${senderLabel} sent you a chat message for ${shipmentLabel}.\n\n${preview}\n\nSign in to HorseShipt and open your chat to reply: ${emailAction.buttonUrl}\nPlease reply through HorseShipt, rather than replying to this email.`;
     const smsText = `${senderLabel} sent a message for ${shipmentLabel}: ${preview}`;
 
     if (receiverRole === "customer") {
@@ -148,6 +157,7 @@ const notifyChatReceiver = async ({
         body,
         emailText,
         smsText,
+        emailAction,
       });
       return;
     }
@@ -161,6 +171,7 @@ const notifyChatReceiver = async ({
         title,
         emailText,
         smsText,
+        emailAction,
       });
     }
   } catch (error) {

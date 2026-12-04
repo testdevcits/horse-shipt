@@ -30,6 +30,7 @@ const {
 } = require("../../responses");
 const { sendAdminNotification } = require("../../utils/adminNotifications");
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+const { buildShipmentReceiptSummary } = require("../../utils/shipmentReceiptSummary");
 
 const isAllowedDocumentUrl = (url = "") => {
   try {
@@ -1025,6 +1026,7 @@ exports.createPaymentIntent = async (req, res) => {
       transfer_group: `quote_${quote._id.toString()}`,
 
       receipt_email: customerEmail,
+      description: buildShipmentReceiptSummary(quote),
 
       metadata: {
         quoteId: quote._id.toString(),

@@ -28,7 +28,11 @@ dotenv.config({ path: ".env" });
 // -------------------------
 // Connect MongoDB
 // -------------------------
-connectDB();
+connectDB().then(() => {
+  if (!process.env.VERCEL) {
+    require("./utils/trialReminderService").scheduleTrialReminders();
+  }
+});
 scheduleStripeAdminAuditLogCleanup();
 
 // -------------------------
@@ -250,8 +254,21 @@ app.use("/api/admin/horse-newsletter", horseShippingNewsletterRoutes);
 app.use("/api/admin/social-media-settings", adminSocialMediaSettingsRoutes);
 app.use("/api/admin/notifications", adminNotificationRoutes);
 app.use("/api/admin/support", adminSupportRoutes);
+const { publicHelpRouter, adminHelpRouter } = require("./routes/common/helpArticle.routes");
+app.use("/api/help", publicHelpRouter);
+app.use("/api/admin/help", adminHelpRouter);
 
 app.use("/api/horse-newsletter", horseShippingNewsletterRoutes);
+
+app.get("/api/internal/trial-reminders", async (req, res) => {
+  if (!process.env.CRON_SECRET ||
+      req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) {
+    return res.status(401).json({ success: false });
+  }
+  await connectDB();
+  await require("./utils/trialReminderService").runTrialReminders();
+  res.json({ success: true });
+});
 
 // -------------------------
 // Health Check

@@ -10,7 +10,7 @@ const { getFrontendUrl } = require("./frontendUrl");
  * @param {String} subject - Email subject
  * @param {String} text - Email body text
  */
-const sendShipperEmail = async (shipperId, subject, text) => {
+const sendShipperEmail = async (shipperId, subject, text, options = {}) => {
   try {
     chatLog("notification.channel.start", { role: "shipper", userId: shipperId, channel: "email" });
     const shipper = await Shipper.findById(shipperId);
@@ -41,8 +41,8 @@ const sendShipperEmail = async (shipperId, subject, text) => {
         title: subject || "Horse Shipt Notification",
         preheader: text,
         body: `<p>${escapeHtml(text).replace(/\n/g, "<br/>")}</p>`,
-        buttonText: "Open Horse Shipt",
-        buttonUrl: getFrontendUrl(),
+        buttonText: options.buttonText || "Open Horse Shipt",
+        buttonUrl: options.buttonUrl || getFrontendUrl(),
       }),
     });
     chatLog("notification.channel.sent", { role: "shipper", userId: shipperId, channel: "email" });

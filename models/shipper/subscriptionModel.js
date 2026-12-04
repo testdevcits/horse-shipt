@@ -47,6 +47,10 @@ const subscriptionSchema = new mongoose.Schema(
     // ============================
     trialStart: Date,
     trialEnd: Date,
+    trialReminders: {
+      day15: { sentAt: Date, lockedUntil: Date },
+      day25: { sentAt: Date, lockedUntil: Date },
+    },
 
     // ============================
     // BILLING
