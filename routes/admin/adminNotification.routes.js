@@ -5,6 +5,9 @@ const { requireAdminPermission } = require("../../middleware/admin/permissionMid
 const controller = require("../../controllers/admin/adminNotification.controller");
 const canAccessNotifications = requireAdminPermission("notifications:list");
 
+router.get("/email-preferences", adminAuth, controller.getMyEmailPreferences);
+router.put("/email-preferences", adminAuth, controller.updateMyEmailPreferences);
+
 router.get("/settings", adminAuth, canAccessNotifications, controller.getNotificationSettings);
 router.put("/settings", adminAuth, canAccessNotifications, controller.updateNotificationSettings);
 router.get("/", adminAuth, canAccessNotifications, controller.getNotifications);

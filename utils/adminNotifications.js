@@ -1,3 +1,4 @@
+const { recipientsFor } = require("./adminNotificationPolicy");
 const HorseAdmin = require("../models/admin/Admin");
 const AdminSettings = require("../models/admin/AdminSettings");
 const UserNotification = require("../models/common/UserNotification");
@@ -25,6 +26,7 @@ const getAdminNotificationSettings = async () => {
     inApp: settings.notifications?.inApp !== false && settings.notificationEnabled !== false,
     email: settings.notifications?.email !== false,
     emailRecipient: settings.notifications?.emailRecipient || "",
+    sharedEmailPreferences: settings.sharedEmailPreferences,
   };
 };
 
@@ -38,11 +40,6 @@ const formatDateTime = (value = new Date()) =>
     dateStyle: "medium",
     timeStyle: "short",
   });
-
-const getAdminEmailRecipients = (settings, admins) => {
-  if (settings.emailRecipient) return [settings.emailRecipient];
-  return admins.map((admin) => admin.email).filter(Boolean);
-};
 
 const buildNewUserAdminEmailTemplate = ({ user, role }) => {
   const roleLabel = formatRole(role || user?.role);
@@ -86,7 +83,7 @@ const sendAdminNotification = async ({
     isActive: true,
     role: { $in: ["admin", "super-admin"] },
   })
-    .select("_id email role")
+    .select("_id email role notificationEmailPreferences")
     .lean();
 
   if (!admins.length && !settings.emailRecipient) {
@@ -130,7 +127,7 @@ const sendAdminNotification = async ({
       body: `<p>${escapeHtml(message)}</p>`,
     });
 
-    const recipients = getAdminEmailRecipients(settings, admins);
+    const recipients = recipientsFor(settings, admins, { event, type, data });
 
     await Promise.allSettled(
       recipients.map((email) =>
@@ -167,7 +164,7 @@ const sendNewUserSignupAdminNotification = async ({ user, role }) => {
     isActive: true,
     role: { $in: ["admin", "super-admin"] },
   })
-    .select("_id email role")
+    .select("_id email role notificationEmailPreferences")
     .lean();
 
   if (settings.inApp && admins.length) {
@@ -199,7 +196,7 @@ const sendNewUserSignupAdminNotification = async ({ user, role }) => {
   }
 
   if (settings.email) {
-    const recipients = getAdminEmailRecipients(settings, admins);
+    const recipients = recipientsFor(settings, admins, { event: "new_user_signup", type: "user", data });
     if (recipients.length) {
       const html = buildNewUserAdminEmailTemplate({ user, role });
       await Promise.allSettled(

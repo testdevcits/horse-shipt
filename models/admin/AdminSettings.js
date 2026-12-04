@@ -2,6 +2,10 @@ const mongoose = require("mongoose");
 
 const adminSettingsSchema = new mongoose.Schema(
   {
+    sharedEmailPreferences: {
+      enabled: { type: Boolean, default: true },
+      categories: { type: mongoose.Schema.Types.Mixed, default: {} },
+    },
     notificationEnabled: {
       type: Boolean,
       default: true,

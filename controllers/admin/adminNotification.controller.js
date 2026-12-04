@@ -1,3 +1,7 @@
+const HorseAdmin = require("../../models/admin/Admin");
+const Customer = require("../../models/customer/customerModel");
+const { categories, normalizePreferences, validatePreferences } = require("../../utils/adminNotificationPolicy");
+const { buildNotificationFilter, literal } = require("../../utils/adminNotificationFilters");
 const AdminSettings = require("../../models/admin/AdminSettings");
 const UserNotification = require("../../models/common/UserNotification");
 const mongoose = require("mongoose");
@@ -28,6 +32,7 @@ const getAdminSettings = async () => {
 const isValidEmail = (email = "") => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
 const formatSettings = (settings) => ({
+  sharedEmailPreferences: normalizePreferences(settings.sharedEmailPreferences),
   notificationEnabled: settings.notifications?.inApp !== false,
   notifications: {
     inApp: settings.notifications?.inApp !== false,
@@ -64,8 +69,10 @@ exports.updateNotificationSettings = async (req, res) => {
     const hasEmailRecipientValue =
       Object.prototype.hasOwnProperty.call(notifications, "emailRecipient");
 
+    const sharedPrefs = req.body?.sharedEmailPreferences;
+    if (sharedPrefs) validatePreferences(sharedPrefs);
     if (
-      !hasLegacyValue &&
+      !sharedPrefs && !hasLegacyValue &&
       !hasInAppValue &&
       !hasEmailValue &&
       !hasEmailRecipientValue
@@ -102,6 +109,7 @@ exports.updateNotificationSettings = async (req, res) => {
       {},
       {
         $set: {
+          ...(sharedPrefs ? { sharedEmailPreferences: normalizePreferences(sharedPrefs) } : {}),
           notificationEnabled: nextInApp,
           "notifications.inApp": nextInApp,
           "notifications.email": nextEmail,
@@ -117,6 +125,7 @@ exports.updateNotificationSettings = async (req, res) => {
       data: formatSettings(settings),
     });
   } catch (error) {
+    if (error.status) return res.status(error.status).json({ success: false, message: error.message });
     console.error("Update admin notification settings error:", error);
     return res.status(500).json({
       success: false,
@@ -145,35 +154,28 @@ exports.getNotifications = async (req, res) => {
       });
     }
 
-    const page = Math.max(Number(req.query.page) || 1, 1);
-    const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), 100);
+    const page = Math.min(Math.max(parseInt(req.query.page, 10) || 1, 1), 100000);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 100);
     const skip = (page - 1) * limit;
-    const { role = "", status = "", search = "" } = req.query;
-
-    const query = {};
-    if (["customer", "shipper", "admin", "super-admin"].includes(role)) {
-      query.role = role;
+    let customerIds = [];
+    if (typeof req.query.customer === 'string' && req.query.customer.trim()) {
+      const search = req.query.customer.trim();
+      const pattern = new RegExp(literal(search), 'i');
+      const filter = { $or: [{ name: pattern }, { email: pattern }, ...(mongoose.isValidObjectId(search) ? [{ _id: search }] : [])] };
+      customerIds = (await Customer.find(filter).select('_id').limit(100).lean()).map(c => c._id);
     }
-    if (status === "read") query.read = true;
-    if (status === "unread") query.read = false;
-    if (search.trim()) {
-      const pattern = new RegExp(search.trim(), "i");
-      query.$or = [
-        { title: pattern },
-        { message: pattern },
-        { event: pattern },
-        { type: pattern },
-      ];
-    }
+    const query = buildNotificationFilter(req.query, customerIds);
 
-    const [notifications, total, unread] = await Promise.all([
+    const [notifications, total, unread, events, types] = await Promise.all([
       UserNotification.find(query)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .lean(),
       UserNotification.countDocuments(query),
-      UserNotification.countDocuments({ ...query, read: false }),
+      query.read === true ? Promise.resolve(0) : UserNotification.countDocuments({ ...query, read: false }),
+      UserNotification.distinct("event"),
+      UserNotification.distinct("type"),
     ]);
 
     const totalPages = Math.max(Math.ceil(total / limit), 1);
@@ -181,6 +183,7 @@ exports.getNotifications = async (req, res) => {
     return res.json({
       success: true,
       data: notifications,
+      filters: { events: events.filter(Boolean).sort(), types: types.filter(Boolean).sort() },
       summary: { total, unread, enabled: true },
       pagination: {
         page,
@@ -191,6 +194,7 @@ exports.getNotifications = async (req, res) => {
       },
     });
   } catch (error) {
+    if (error.status) return res.status(error.status).json({ success: false, message: error.message });
     console.error("Get admin notifications error:", error);
     return res.status(500).json({
       success: false,
@@ -307,5 +311,26 @@ exports.deleteNotification = async (req, res) => {
       success: false,
       message: "Failed to delete notification",
     });
+  }
+};
+
+
+exports.getMyEmailPreferences = async (req, res) => {
+  const admin = await HorseAdmin.findById(req.admin.id).select('email notificationEmailPreferences').lean();
+  if (!admin) return res.status(404).json({ message: 'Admin not found' });
+  const settings = await getAdminSettings();
+  res.json({ success: true, data: normalizePreferences(admin.notificationEmailPreferences), categories,
+    email: admin.email, emailEnabled: settings.notifications?.email !== false });
+};
+exports.updateMyEmailPreferences = async (req, res) => {
+  try {
+    const preferences = validatePreferences(req.body);
+    const admin = await HorseAdmin.findByIdAndUpdate(req.admin.id,
+      { $set: { notificationEmailPreferences: { ...preferences, customized: true } } }, { new: true, runValidators: true });
+    if (!admin) return res.status(404).json({ message: 'Admin not found' });
+    res.json({ success: true, data: normalizePreferences(admin.notificationEmailPreferences), message: 'Email preferences saved' });
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ message: error.message });
+    throw error;
   }
 };

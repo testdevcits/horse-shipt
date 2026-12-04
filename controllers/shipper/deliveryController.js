@@ -1,3 +1,4 @@
+const { sendAdminNotification } = require("../../utils/adminNotifications");
 const { apiResponse } = require("../../responses/api.response");
 // =======================================================
 // IMPORTS
@@ -247,6 +248,16 @@ exports.verifyDeliveryOtp = async (req, res) => {
     }
 
     await quote.save();
+
+    sendAdminNotification({
+      title: "Shipment delivery completed",
+      message: `Delivery confirmed for shipment ${shipment.shipmentCode || shipment._id}.`,
+      event: "horse_shipt:shipment_delivered",
+      type: "delivery_completed",
+      data: { shipmentId: shipment._id, shipmentCode: shipment.shipmentCode,
+        customerId: shipment.customer, shipperId: shipment.shipper, quoteId: quote._id,
+        deliveredAt: shipment.deliveredAt },
+    }).catch(error => console.error("[ADMIN DELIVERY NOTIFICATION]", error.message));
 
     return res.json({
       success: true,

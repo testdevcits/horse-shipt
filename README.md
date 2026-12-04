@@ -26,3 +26,14 @@ The existing Support Inbox continues to handle individual shipper/customer ticke
 Readers access `/help` from the bottom-left Help popup, the support ticket page, or website/footer links. Public browsing requires no login. Search, categories and pagination are available. Both list and direct article requests enforce publication and visibility on the backend; draft/staff/private article bodies are never returned to unauthorized readers.
 
 Deploy the backend, admin application and customer/shipper frontend together. MongoDB creates the HelpArticle collection on the first save; no seed or migration is required. Run policy and route checks with `node tests/helpArticles.test.js`. The tests use an isolated data adapter and do not edit live tickets or publish articles.
+
+
+## Admin notification filters and email preferences
+
+**Notifications → All Notifications** supports literal text search, recipient role, read/unread, exact event/type, customer name/email/ID, and inclusive UTC date ranges. Event/type choices come from existing records. Customer searches match up to 100 customer accounts; use an exact email or ID for precision. Pagination runs on the server. Filtered results no longer overwrite the header's global summary or automatically mark notifications read. The explicit read action only marks the current admin's own selected notifications.
+
+**Account → Settings → My notification email preferences** stores choices on the authenticated admin's account. Available groups are customer signups, shipper signups, completed deliveries, shipment activity, quotes, payments, support, chat, newsletter and other activity. These groups control events emitted by the system; selecting a category does not create new event sources. Completed delivery now emits an admin alert after successful OTP verification and completion. Signup emails use the same recipient rules as other admin alerts.
+
+Email opt-outs leave in-app records intact; the existing global in-app and email switches remain authoritative. Password-reset/OTP email paths are unchanged. Missing preferences retain existing delivery defaults. Where a shared address previously replaced account inboxes, existing admins keep that routing until saving personal preferences explicitly opts their account inbox into personal delivery. A shared inbox has independent category preferences and an enable switch. If its address belongs to an active admin account, that account's personal preferences take precedence, avoiding duplicate email and opt-out bypass. Clear the shared address to stop shared copies.
+
+Deploy the backend and admin application together. No data backfill is required. Existing notifications remain filterable, but customer matching depends on the customer identity recorded with the event. Run `node tests/adminNotificationPreferences.test.js`; tests use isolated adapters and never send live email or execute real payouts.

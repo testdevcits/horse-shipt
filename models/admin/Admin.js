@@ -51,6 +51,12 @@ const horseAdminSchema = new mongoose.Schema(
       default: true,
     },
 
+    notificationEmailPreferences: {
+      customized: { type: Boolean, default: false },
+      enabled: { type: Boolean, default: true },
+      categories: { type: mongoose.Schema.Types.Mixed, default: {} },
+    },
+
     lastLogin: {
       type: Date,
     },
