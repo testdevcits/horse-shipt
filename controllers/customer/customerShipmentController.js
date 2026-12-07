@@ -1,3 +1,4 @@
+const { dashboardStatus, paginateDashboard } = require("../../utils/customerDashboardShipments");
 const { apiResponse } = require("../../responses/api.response");
 const Customer = require("../../models/customer/customerModel");
 const CustomerShipment = require("../../models/customer/CustomerShipment");
@@ -350,6 +351,18 @@ exports.createShipment = async (req, res) => {
       });
     }
 
+    // Same-day delivery is allowed, but delivery cannot begin before the
+    // first day of the pickup window.
+    if (req.body.pickupStartDate > req.body.pickupEndDate) {
+      return res.status(400).json({ success: false, message: "Pickup end date cannot be before pickup start date" });
+    }
+    if (req.body.deliveryStartDate > req.body.deliveryEndDate) {
+      return res.status(400).json({ success: false, message: "Delivery end date cannot be before delivery start date" });
+    }
+    if (req.body.deliveryStartDate < req.body.pickupStartDate || req.body.deliveryEndDate < req.body.pickupStartDate) {
+      return res.status(400).json({ success: false, message: "Delivery dates cannot be before the pickup start date" });
+    }
+
     // ===== CREATE SHIPMENT =====
     const shipmentNote =
       typeof req.body.additionalInfo === "string"
@@ -476,8 +489,23 @@ exports.getUpcomingShipmentsByCustomer = async (req, res) => {
       return normalizeCustomerShipmentStatus({ shipment, acceptedQuote });
     });
 
+    if (req.query.dashboard === "true") {
+      const pendingCounts = await ShipmentQuote.aggregate([
+        { $match: { shipment: { $in: shipmentIds }, status: "pending",
+          isActive: { $ne: false }, isCancelled: { $ne: true },
+          $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }] } },
+        { $group: { _id: "$shipment", count: { $sum: 1 } } },
+      ]);
+      const counts = new Map(pendingCounts.map(item => [String(item._id), item.count]));
+      const dashboardShipments = normalizedShipments.map(shipment => ({
+        ...shipment,
+        dashboardStatus: dashboardStatus(shipment, quoteMap[String(shipment._id)], counts.get(String(shipment._id)) || 0),
+      }));
+      return res.status(200).json({ success: true, ...paginateDashboard(dashboardShipments, req.query) });
+    }
     res.status(200).json({ success: true, shipments: normalizedShipments });
   } catch (err) {
+    if (err.status) return res.status(err.status).json({ success: false, message: err.message });
     console.error("[GET SHIPMENTS ERROR]", err);
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
@@ -770,6 +798,18 @@ exports.updateShipmentByCustomer = async (req, res) => {
       shipment.publish = body.publish === "true" || body.publish === true;
     }
 
+    if (body.recipientEmail !== undefined) {
+      const recipients = [...new Set(String(body.recipientEmail)
+        .split(",")
+        .map((email) => email.trim().toLowerCase())
+        .filter(Boolean))];
+      if (recipients.some((email) => !/^\S+@\S+\.\S+$/.test(email))) {
+        return res.status(400).json({ success: false, message: "Invalid recipient email" });
+      }
+      shipment.recipientEmail = recipients.join(",");
+      shipment.recipientInviteSent = false;
+    }
+
     // ===== DATE RANGE =====
     if (body.pickupStartDate && body.pickupEndDate) {
       shipment.pickupDateRange = {
@@ -779,9 +819,16 @@ exports.updateShipmentByCustomer = async (req, res) => {
     }
 
     if (body.deliveryStartDate && body.deliveryEndDate) {
+      const pickupStart = body.pickupStartDate || shipment.pickupDateRange?.start;
+      const pickupStartDate = pickupStart ? new Date(pickupStart) : null;
+      const deliveryStartDate = new Date(body.deliveryStartDate);
+      const deliveryEndDate = new Date(body.deliveryEndDate);
+      if (deliveryStartDate > deliveryEndDate || (pickupStartDate && (deliveryStartDate < pickupStartDate || deliveryEndDate < pickupStartDate))) {
+        return res.status(400).json({ success: false, message: "Delivery dates cannot be before the pickup start date" });
+      }
       shipment.deliveryDateRange = {
-        start: new Date(body.deliveryStartDate),
-        end: new Date(body.deliveryEndDate),
+        start: deliveryStartDate,
+        end: deliveryEndDate,
       };
     }
 
@@ -1263,9 +1310,8 @@ exports.publishShipment = async (req, res) => {
       shipment.recipientEmail &&
       typeof shipment.recipientEmail === "string"
     ) {
-      const normalizedEmail = shipment.recipientEmail.toLowerCase().trim();
-
-      if (!normalizedEmail) {
+      const recipientEmails = [...new Set(shipment.recipientEmail.split(",").map((email) => email.trim().toLowerCase()).filter(Boolean))];
+      if (!recipientEmails.length || recipientEmails.some((email) => !/^\S+@\S+\.\S+$/.test(email))) {
         throw new Error("Invalid recipient email");
       }
 
@@ -1275,9 +1321,7 @@ exports.publishShipment = async (req, res) => {
       shipment.inviteTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
       // link recipient to existing user if present
-      const existingUser = await Customer.findOne({
-        email: normalizedEmail,
-      });
+      const existingUser = await Customer.findOne({ email: recipientEmails[0] });
 
       if (existingUser) {
         shipment.recipientUser = existingUser._id;
@@ -1286,23 +1330,11 @@ exports.publishShipment = async (req, res) => {
 
       // send invite email once
       if (!shipment.recipientInviteSent) {
-        let encryptedEmail;
-
-        try {
-          encryptedEmail = encodeURIComponent(encryptEmail(normalizedEmail));
-        } catch (err) {
-          console.error("Email encryption failed:", err);
-          throw new Error("Email encryption failed");
+        for (const normalizedEmail of recipientEmails) {
+          const encryptedEmail = encodeURIComponent(encryptEmail(normalizedEmail));
+          const link = buildFrontendUrl(`/invite/${token}?e=${encryptedEmail}`);
+          await sendRecipientInviteEmail({ email: normalizedEmail, shipment, customerName: req.user.name || "Customer", link });
         }
-
-        const link = buildFrontendUrl(`/invite/${token}?e=${encryptedEmail}`);
-
-        await sendRecipientInviteEmail({
-          email: normalizedEmail,
-          shipment,
-          customerName: req.user.name || "Customer",
-          link,
-        });
 
         shipment.recipientInviteSent = true;
       } else {
