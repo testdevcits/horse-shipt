@@ -499,6 +499,7 @@ exports.getUpcomingShipmentsByCustomer = async (req, res) => {
       const counts = new Map(pendingCounts.map(item => [String(item._id), item.count]));
       const dashboardShipments = normalizedShipments.map(shipment => ({
         ...shipment,
+        openQuoteCount: counts.get(String(shipment._id)) || 0,
         dashboardStatus: dashboardStatus(shipment, quoteMap[String(shipment._id)], counts.get(String(shipment._id)) || 0),
       }));
       return res.status(200).json({ success: true, ...paginateDashboard(dashboardShipments, req.query) });
