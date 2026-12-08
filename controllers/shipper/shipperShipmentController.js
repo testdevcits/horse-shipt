@@ -388,6 +388,13 @@ exports.getAvailableShipments = async (req, res) => {
       publish: true,
       status: { $in: ["pending", "open_for_offers"] },
       _id: { $nin: assignedIds },
+      // Public shipments remain visible to everyone; targeted shipments are
+      // visible only to the invited shipper.
+      $or: [
+        { invitedShippers: { $exists: false } },
+        { invitedShippers: { $size: 0 } },
+        { invitedShippers: { $elemMatch: { shipper: req.user.id, status: { $in: ["pending", "quote_submitted"] } } } },
+      ],
     };
 
     if (minHorses && Number.isFinite(Number(minHorses))) {
