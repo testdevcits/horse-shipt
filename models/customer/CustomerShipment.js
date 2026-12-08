@@ -97,6 +97,15 @@ const shipmentSchema = new mongoose.Schema(
       default: null,
     },
 
+    // Optional targeted quote invitations. Empty means the existing public
+    // shipment flow remains unchanged.
+    invitedShippers: [{
+      shipper: { type: mongoose.Schema.Types.ObjectId, ref: "Shipper" },
+      status: { type: String, enum: ["pending", "removed", "quote_submitted", "accepted"], default: "pending" },
+      invitedAt: { type: Date, default: Date.now },
+      removedAt: { type: Date, default: null },
+    }],
+
     shipmentCode: {
       type: String,
       unique: true,

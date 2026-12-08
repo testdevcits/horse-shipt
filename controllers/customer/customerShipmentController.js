@@ -2,6 +2,7 @@ const { dashboardStatus, paginateDashboard } = require("../../utils/customerDash
 const { apiResponse } = require("../../responses/api.response");
 const Customer = require("../../models/customer/customerModel");
 const CustomerShipment = require("../../models/customer/CustomerShipment");
+const CustomerWishlist = require("../../models/customer/CustomerWishlist");
 const CustomerNotification = require("../../models/customer/CustomerNotificationModel");
 const ShipmentQuote = require("../../models/shipper/ShipmentQuote");
 const ShipmentQuestion = require("../../models/common/ShipmentQuestion");
@@ -369,6 +370,15 @@ exports.createShipment = async (req, res) => {
         ? req.body.additionalInfo.trim()
         : "";
 
+    let invitedShippers = [];
+    if (req.body.invitedShippers) {
+      let ids;
+      try { ids = Array.isArray(req.body.invitedShippers) ? req.body.invitedShippers : JSON.parse(req.body.invitedShippers); } catch { ids = []; }
+      ids = [...new Set((ids || []).map(String).filter((id) => mongoose.Types.ObjectId.isValid(id)))];
+      const allowed = await CustomerWishlist.find({ customer: customerId, shipper: { $in: ids } }).select("shipper").lean();
+      invitedShippers = allowed.map(({ shipper }) => ({ shipper, status: "pending" }));
+    }
+
     const shipment = new CustomerShipment({
       customer: customerId,
 
@@ -410,6 +420,7 @@ exports.createShipment = async (req, res) => {
 
       recipientEmail: normalizedEmail,
       recipientUser: recipientUser ? recipientUser._id : null,
+      invitedShippers,
 
       currentLocation: {
         latitude: parseFloat(req.body.pickupLat),
