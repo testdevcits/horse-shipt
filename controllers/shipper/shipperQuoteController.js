@@ -22,6 +22,8 @@ const { emitToUser } = require("../../sockets/realtimeSocket");
 const { sendAdminNotification } = require("../../utils/adminNotifications");
 const { isValidSignatureDataUrl } = require("../../utils/signatureValidation");
 const sendDriverShipmentAssignmentEmail = require("../../utils/sendDriverShipmentAssignmentEmail");
+const ChatRoom = require("../../models/chat/chatRoomModel");
+const Message = require("../../models/chat/messageModel");
 
 const sanitizePdfPublicId = (value = "document") => {
   const baseName = String(value)
@@ -524,6 +526,7 @@ exports.shipperCancelQuote = async (req, res) => {
     quote.cancellationFee = cancellationFee;
 
     await quote.save();
+
 
     shipment.status = "cancelled";
     await shipment.save();
@@ -1061,6 +1064,22 @@ exports.assignVehicleToQuote = async (req, res) => {
     ).select(
       "customer shipmentCode pickupLocation pickupTimeOption pickupDateRange deliveryLocation deliveryTimeOption deliveryDateRange numberOfHorses horses additionalInfo"
     );
+
+    if (shipmentForQuote?.customer) {
+      const room = await ChatRoom.findOne({ shipment: quote.shipment, participants: { $all: [
+        { $elemMatch: { userId: shipmentForQuote.customer, role: "customer" } },
+        { $elemMatch: { userId: shipperId, role: "shipper" } },
+      ] } });
+      if (room) {
+        const previousDriver = room.participants.find((participant) => participant.role === "driver");
+        room.participants = room.participants.filter((participant) => participant.role !== "driver");
+        room.participants.push({ userId: vehicle.driver._id, role: "driver", joinedAt: new Date() });
+        await room.save();
+        if (!previousDriver || String(previousDriver.userId) !== String(vehicle.driver._id)) {
+          await Message.create({ chatRoom: room._id, senderId: shipperId, senderRole: "shipper", message: previousDriver ? "Driver changed. The new driver has been added to this shipment chat." : "The assigned driver has been added to this shipment chat." });
+        }
+      }
+    }
 
     if (shipmentForQuote && vehicle.driver?.email) {
       try {

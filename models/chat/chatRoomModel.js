@@ -21,6 +21,7 @@ const chatRoomSchema = new mongoose.Schema(
           enum: ["customer", "shipper", "driver"],
           required: true,
         },
+        joinedAt: { type: Date, default: Date.now },
       },
     ],
 

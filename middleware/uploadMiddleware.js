@@ -56,7 +56,8 @@ const fileFilter = (req, file, cb) => {
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB for shipments
+  // Contracts can be full signed agreements; allow up to 25 MB.
+  limits: { fileSize: 25 * 1024 * 1024 },
 });
 
 module.exports = upload;

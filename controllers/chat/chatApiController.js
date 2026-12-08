@@ -147,6 +147,10 @@ const getChatShipment = async ({
   const shipperId = shipment.shipper?._id || shipment.shipper || requestedShipperId;
   const eligibleQuote = await findEligibleQuote({ shipmentId, shipperId });
 
+  const driverRoom = role === "driver"
+    ? await ChatRoom.findOne({ shipment: shipmentId, participants: { $elemMatch: { userId, role: "driver" } } }).select("_id").lean()
+    : null;
+
   if (!shipment.shipper && !eligibleQuote) {
     const error = new Error("Chat is available only after this shipper has sent a quote.");
     error.statusCode = 403;
@@ -155,7 +159,8 @@ const getChatShipment = async ({
 
   const allowed =
     (role === "customer" && customerId?.toString() === userId.toString()) ||
-    (role === "shipper" && shipperId?.toString() === userId.toString());
+    (role === "shipper" && shipperId?.toString() === userId.toString()) ||
+    (role === "driver" && Boolean(driverRoom));
 
   if (!allowed) {
     const error = new Error("You are not authorized to open this shipment chat.");
@@ -295,7 +300,10 @@ exports.getRoomMessages = async (req, res) => {
     }
 
     const relatedRoomIds = await getRelatedRoomIds(room);
-    const messages = await Message.find({ chatRoom: { $in: relatedRoomIds } }).sort({
+    const driverParticipant = room.participants.find((participant) => participant.role === "driver" && participant.userId.toString() === req.user._id.toString());
+    const messageQuery = { chatRoom: { $in: relatedRoomIds } };
+    if (driverParticipant?.joinedAt) messageQuery.createdAt = { $gte: driverParticipant.joinedAt };
+    const messages = await Message.find(messageQuery).sort({
       createdAt: 1,
     });
 

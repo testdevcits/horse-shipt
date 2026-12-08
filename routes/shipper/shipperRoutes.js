@@ -7,6 +7,22 @@ const { shipperAuth } = require("../../middleware/shipper/shipperMiddleware");
 const upload = require("../../middleware/uploadMiddleware");
 const chatUpload = require("../../middleware/chatUploadMiddleware");
 
+// Return a useful response instead of exposing Multer's generic 413 error.
+const contractUpload = (req, res, next) => {
+  upload.single("contractFile")(req, res, (err) => {
+    if (err?.code === "LIMIT_FILE_SIZE") {
+      return res.status(413).json({
+        success: false,
+        message: "Contract file is too large. The maximum allowed size is 25 MB. Please compress the PDF and try again.",
+      });
+    }
+    if (err) {
+      return res.status(400).json({ success: false, message: err.message || "Unable to upload contract file." });
+    }
+    next();
+  });
+};
+
 // ----- DRIVER AUTH MIDDLEWARE -----
 const driverAuth = require("../../middleware/shipper/driverAuth");
 
@@ -243,7 +259,7 @@ router.patch("/shipments/:shipmentId/accept", shipperAuth, acceptShipment);
 // QUOTE ROUTES
 // ====================================================
 
-router.post("/quotes/add", shipperAuth, upload.single("contractFile"), addQuote);
+router.post("/quotes/add", shipperAuth, contractUpload, addQuote);
 router.post("/assign-vehicle", shipperAuth, assignVehicleToQuote);
 router.get("/quotes/mq", shipperAuth, getMyQuotes);
 router.get(
