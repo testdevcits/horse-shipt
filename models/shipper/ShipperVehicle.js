@@ -143,4 +143,7 @@ const shipperVehicleSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+shipperVehicleSchema.index({ shipper: 1, _id: 1 });
+shipperVehicleSchema.index({ driver: 1, currentShipment: 1 });
+
 module.exports = mongoose.model("ShipperVehicle", shipperVehicleSchema);
