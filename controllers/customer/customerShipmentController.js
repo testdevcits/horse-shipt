@@ -6,6 +6,7 @@ const CustomerWishlist = require("../../models/customer/CustomerWishlist");
 const CustomerNotification = require("../../models/customer/CustomerNotificationModel");
 const ShipmentQuote = require("../../models/shipper/ShipmentQuote");
 const ShipmentQuestion = require("../../models/common/ShipmentQuestion");
+const ShipmentInvitation = require("../../models/common/ShipmentInvitation");
 const cloudinary = require("../../utils/cloudinary");
 const sendEmail = require("../../utils/sendShipmentInviteEmail");
 const webpush = require("web-push");
@@ -429,6 +430,20 @@ exports.createShipment = async (req, res) => {
     });
 
     await shipment.save();
+
+    // Create targeted quote invitations for selected favorite shippers.
+    if (invitedShippers.length && shipment.publish) {
+      await ShipmentInvitation.insertMany(invitedShippers.map((invite) => ({
+        shipment: shipment._id,
+        customer: customerId,
+        shipper: invite.shipper,
+        shipmentCode: shipment.shipmentCode || shipment._id.toString(),
+        pickupLocation: shipment.pickupLocation,
+        pickupCoords: shipment.pickupCoords,
+        deliveryLocation: shipment.deliveryLocation,
+        deliveryCoords: shipment.deliveryCoords,
+      })), { ordered: false });
+    }
 
     // ===== GENERATE CODE =====
     if (!shipment.shipmentCode) {
