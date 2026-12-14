@@ -39,6 +39,7 @@ const {
 // -------- Shipper Profile --------
 const {
   updateProfile,
+  toggleSelfDriver,
 } = require("../../controllers/shipper/shipperController");
 
 const {
@@ -208,6 +209,7 @@ router.put(
 );
 
 router.get("/profile", shipperAuth, getShipperProfile);
+router.post("/driver-mode", shipperAuth, toggleSelfDriver);
 
 router.get("/support", shipperAuth, getMySupportTickets("shipper"));
 router.post("/support", shipperAuth, createSupportTicket("shipper"));
