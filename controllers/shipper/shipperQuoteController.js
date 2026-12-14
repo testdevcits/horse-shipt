@@ -1005,7 +1005,7 @@ exports.assignVehicleToQuote = async (req, res) => {
     const vehicle = await ShipperVehicle.findOne({
       _id: vehicleId,
       shipper: shipperId,
-    }).populate("driver");
+    });
 
     if (!vehicle) {
       return res.status(404).json({
@@ -1015,7 +1015,11 @@ exports.assignVehicleToQuote = async (req, res) => {
     }
 
     // ---------------- CHECK DRIVER ASSIGNED ----------------
-    if (!vehicle.driver) {
+    let assignedDriver = vehicle.driver ? await Driver.findById(vehicle.driver).lean() : null;
+    if (!assignedDriver && vehicle.driver?.toString() === shipperId.toString()) {
+      assignedDriver = await Shipper.findOne({ _id: shipperId, selfDriverEnabled: true }).lean();
+    }
+    if (!assignedDriver) {
       return res.status(400).json({
         success: false,
         message: apiResponse.PLEASE_ASSIGN_A_DRIVER_TO_THIS_VEHICLE_FIRST,
@@ -1033,7 +1037,7 @@ exports.assignVehicleToQuote = async (req, res) => {
 
     // ---------------- CHECK DRIVER BUSY ----------------
     const driverBusy = await ShipperVehicle.findOne({
-      driver: vehicle.driver._id,
+      driver: assignedDriver._id,
       currentShipment: { $ne: null },
     });
 
@@ -1047,7 +1051,7 @@ exports.assignVehicleToQuote = async (req, res) => {
 
     // ---------------- UPDATE QUOTE ----------------
     quote.vehicle = vehicleId;
-    quote.assignedDriver = vehicle.driver._id; // 🔹 NEW: assign driver to the quote
+    quote.assignedDriver = assignedDriver._id;
     quote.transportType = vehicle.transportType || "";
     quote.stallsRequired = vehicle.numberOfStalls || 1;
 
@@ -1073,18 +1077,18 @@ exports.assignVehicleToQuote = async (req, res) => {
       if (room) {
         const previousDriver = room.participants.find((participant) => participant.role === "driver");
         room.participants = room.participants.filter((participant) => participant.role !== "driver");
-        room.participants.push({ userId: vehicle.driver._id, role: "driver", joinedAt: new Date() });
+        room.participants.push({ userId: assignedDriver._id, role: "driver", joinedAt: new Date() });
         await room.save();
-        if (!previousDriver || String(previousDriver.userId) !== String(vehicle.driver._id)) {
+        if (!previousDriver || String(previousDriver.userId) !== String(assignedDriver._id)) {
           await Message.create({ chatRoom: room._id, senderId: shipperId, senderRole: "shipper", message: previousDriver ? "Driver changed. The new driver has been added to this shipment chat." : "The assigned driver has been added to this shipment chat." });
         }
       }
     }
 
-    if (shipmentForQuote && vehicle.driver?.email) {
+    if (shipmentForQuote && assignedDriver?.email) {
       try {
         await sendDriverShipmentAssignmentEmail({
-          driver: vehicle.driver,
+          driver: assignedDriver,
           shipment: shipmentForQuote,
           vehicle,
         });
