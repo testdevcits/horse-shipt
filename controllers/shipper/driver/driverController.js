@@ -562,7 +562,9 @@ exports.getDriverDashboard = async (req, res) => {
     const driverId = req.driver._id;
 
     // ================= DRIVER =================
-    const driver = await Driver.findById(driverId).select(
+    const driver = req.driver?.selfDriverEnabled
+      ? req.driver
+      : await Driver.findById(driverId).select(
       "_id name email phone licenseNumber role profileImage driverStatus assignedVehicles isActive"
     );
     if (!driver)
