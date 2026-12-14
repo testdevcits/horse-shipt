@@ -28,7 +28,9 @@ exports.getMatchingShippers = async (req, res) => {
     // ============================
     // 1. GET SHIPMENT
     // ============================
-    const shipment = await Shipment.findById(shipmentId);
+    const shipment = await Shipment.findById(shipmentId)
+      .select("pickupCoords deliveryCoords")
+      .lean();
 
     if (!shipment) {
       return res.status(404).json({
@@ -61,7 +63,9 @@ exports.getMatchingShippers = async (req, res) => {
             $maxDistance: 2000000, // 2000km
           },
         },
-      }),
+      })
+        .select("shipper coordinates radiusKm")
+        .lean(),
 
       PreferredArea.find({
         coordinates: {
@@ -73,7 +77,9 @@ exports.getMatchingShippers = async (req, res) => {
             $maxDistance: 2000000,
           },
         },
-      }),
+      })
+        .select("shipper coordinates radiusKm")
+        .lean(),
     ]);
 
     const allAreas = [...pickupAreas, ...deliveryAreas];
@@ -128,7 +134,7 @@ exports.getMatchingShippers = async (req, res) => {
       invitedShippers,
     });
   } catch (error) {
-    console.error("MATCHING ERROR:", error);
+    
 
     return res.status(500).json({
       success: false,

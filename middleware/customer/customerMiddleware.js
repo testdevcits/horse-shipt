@@ -40,7 +40,7 @@ exports.customerAuth = async (req, res, next) => {
     req.user = user;
     next();
   } catch (err) {
-    console.error("CustomerMiddleware Error:", err);
+    
     res.status(500).json({
       success: false,
       message: "Server error in Customer authentication",

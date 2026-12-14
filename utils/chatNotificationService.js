@@ -176,7 +176,7 @@ const notifyChatReceiver = async ({
     }
   } catch (error) {
     chatLog("notification.failed", { receiverRole, receiverId, shipmentId, errorCode: error.code });
-    console.error("Chat notification error:", error.message);
+    
   }
 };
 
@@ -250,7 +250,7 @@ const notifyQuestionReceiver = async ({
       await Promise.allSettled(tasks);
     }
   } catch (error) {
-    console.error("Question notification error:", error.message);
+    
   }
 };
 

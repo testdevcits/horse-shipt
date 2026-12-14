@@ -91,7 +91,7 @@ exports.addDriver = async (req, res) => {
       driver: publicDriver(driver),
     });
   } catch (error) {
-    console.error("[ADD DRIVER] Error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_CREATE_DRIVER,
@@ -137,7 +137,7 @@ exports.getMyDrivers = async (req, res) => {
 
     return sendPaginated(res, { data: drivers, total, page, limit });
   } catch (error) {
-    console.error("[GET DRIVERS] Error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_FETCH_DRIVERS,
@@ -192,7 +192,7 @@ exports.assignVehiclesToDriver = async (req, res) => {
       driver: publicDriver(populatedDriver),
     });
   } catch (error) {
-    console.error("[ASSIGN VEHICLES] Error:", error);
+    
 
     res.status(500).json({
       success: false,
@@ -261,7 +261,7 @@ exports.updateDriver = async (req, res) => {
       driver: publicDriver(driver),
     });
   } catch (error) {
-    console.error("[UPDATE DRIVER] Error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_UPDATE_DRIVER,
@@ -289,7 +289,7 @@ exports.deleteDriver = async (req, res) => {
 
     res.json({ success: true, message: apiResponse.DRIVER_DELETED_SUCCESSFULLY });
   } catch (error) {
-    console.error("[DELETE DRIVER] Error:", error);
+    
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -321,7 +321,7 @@ exports.toggleDriverStatus = async (req, res) => {
       isActive: driver.isActive,
     });
   } catch (error) {
-    console.error("[TOGGLE DRIVER STATUS] Error:", error);
+    
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -375,7 +375,7 @@ exports.updateDriverProfileImage = async (req, res) => {
       profileImage: driver.profileImage,
     });
   } catch (error) {
-    console.error("[DRIVER IMAGE UPDATE] Error:", error);
+    
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -398,7 +398,7 @@ exports.deleteDriverProfileImage = async (req, res) => {
 
     res.json({ success: true, message: apiResponse.PROFILE_IMAGE_DELETED_SUCCESSFULLY });
   } catch (error) {
-    console.error("[DRIVER IMAGE DELETE] Error:", error);
+    
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -440,7 +440,7 @@ exports.updateDriverLocation = async (req, res) => {
       location: driver.currentLocation,
     });
   } catch (error) {
-    console.error("[LOCATION UPDATE ERROR]", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_UPDATE_LOCATION,

@@ -14,7 +14,7 @@ const sendShipperSms = async (shipperId, message) => {
     chatLog("notification.channel.start", { role: "shipper", userId: shipperId, channel: "sms" });
     const shipper = await Shipper.findById(shipperId);
     if (!shipper) {
-      console.warn("Shipper not found:", shipperId);
+      
       chatLog("notification.channel.skipped", { role: "shipper", userId: shipperId, channel: "sms", reason: "missing_recipient" });
       return;
     }
@@ -22,7 +22,7 @@ const sendShipperSms = async (shipperId, message) => {
     const phone = shipper.mobile || shipper.phone;
 
     if (!phone || !phone.startsWith("+")) {
-      console.warn(`Invalid or missing phone for shipper: ${shipper._id}`);
+      
       chatLog("notification.channel.skipped", { role: "shipper", userId: shipperId, channel: "sms", reason: "missing_recipient" });
       return;
     }
@@ -35,7 +35,7 @@ const sendShipperSms = async (shipperId, message) => {
     chatLog("notification.channel.sent", { role: "shipper", userId: shipperId, channel: "sms" });
   } catch (error) {
     chatLog("notification.channel.failed", { role: "shipper", userId: shipperId, channel: "sms", errorCode: error.code, status: error.status });
-    console.error("Error sending shipper SMS:", error.message);
+    
   }
 };
 

@@ -32,7 +32,7 @@ module.exports = async (req, res, next) => {
     req.driver = authenticatedDriver;
     next();
   } catch (error) {
-    console.error(error);
+    
     return res.status(401).json({ message: "Invalid token" });
   }
 };

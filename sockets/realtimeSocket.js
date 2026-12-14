@@ -48,13 +48,13 @@ const emitToUser = (io, { role, userId, event, payload, notification }) => {
           message: notification.message,
           data,
         }).catch((error) => {
-          console.error("Persist notification error:", error.message);
+          
         });
 
         io.to(room).emit("horse_shipt:notification", notificationPayload);
       })
       .catch((error) => {
-        console.error("Notification preference error:", error.message);
+        
       });
   }
 };
@@ -121,7 +121,7 @@ module.exports = (io) => {
         socket.join(roomId.toString());
         ack?.({ success: true, roomId: roomId.toString() });
       } catch (error) {
-        console.error("Socket chat room join error:", error.message);
+        
         ack?.({ success: false, message: "Failed to join chat room." });
       }
     });

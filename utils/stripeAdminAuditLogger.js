@@ -151,7 +151,7 @@ const appendStripeAdminAuditLog = async (entry = {}) => {
     await fs.promises.mkdir(LOG_DIR, { recursive: true });
     await fs.promises.appendFile(getLogFilePath(), formatAuditEntry(entry), "utf8");
   } catch (error) {
-    console.error("[STRIPE ADMIN AUDIT] Failed to write log:", error.message);
+    
   }
 };
 
@@ -210,7 +210,7 @@ const cleanupStripeAdminAuditLogs = async (date = new Date()) => {
         .map((file) => fs.promises.unlink(path.join(LOG_DIR, file)))
     );
   } catch (error) {
-    console.error("[STRIPE ADMIN AUDIT] Cleanup failed:", error.message);
+    
   }
 };
 

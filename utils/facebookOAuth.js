@@ -29,7 +29,7 @@ async function verifyFacebookToken(accessToken) {
 
     return profileRes.data; // { id, name, email }
   } catch (err) {
-    console.error("Facebook OAuth error:", err.message);
+    
     throw new Error("Facebook authentication failed");
   }
 }

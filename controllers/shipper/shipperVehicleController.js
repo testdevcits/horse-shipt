@@ -106,7 +106,7 @@ exports.addVehicle = async (req, res) => {
       vehicle,
     });
   } catch (error) {
-    console.error(error);
+    
 
     res.status(500).json({
       success: false,
@@ -134,7 +134,7 @@ exports.getMyVehicles = async (req, res) => {
       vehicles,
     });
   } catch (error) {
-    console.error("[GET VEHICLES ERROR]:", error);
+    
 
     res.status(500).json({
       success: false,
@@ -327,7 +327,7 @@ exports.verifyVehicle = async (req, res) => {
       vehicle,
     });
   } catch (error) {
-    console.error(error);
+    
 
     res.status(500).json({
       success: false,
@@ -445,7 +445,7 @@ exports.assignDriverToVehicle = async (req, res) => {
       },
     });
   } catch (err) {
-    console.error("[ASSIGN DRIVER ERROR]:", err);
+    
 
     return res.status(500).json({
       success: false,

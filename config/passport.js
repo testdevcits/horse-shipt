@@ -38,7 +38,7 @@ const ensureStripeCustomer = async (user) => {
       user.stripeCustomerId = customer.id;
     }
   } catch (err) {
-    console.error("Stripe Error:", err.message);
+    
   }
 };
 
@@ -168,7 +168,7 @@ passport.use(
 
         done(null, { redirectUrl });
       } catch (err) {
-        console.error("OAuth Error:", err.message);
+        
         done(new Error(err.message || "Google OAuth failed"), null);
       }
     }

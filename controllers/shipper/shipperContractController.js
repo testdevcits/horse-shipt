@@ -52,7 +52,7 @@ exports.uploadContract = async (req, res) => {
       data: contract,
     });
   } catch (error) {
-    console.error("Upload Contract Error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_UPLOAD_CONTRACT,
@@ -118,7 +118,7 @@ exports.updateContract = async (req, res) => {
       data: contract,
     });
   } catch (error) {
-    console.error("Update Contract Error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_UPDATE_CONTRACT,
@@ -153,7 +153,7 @@ exports.getMyContract = async (req, res) => {
       data: contract,
     });
   } catch (error) {
-    console.error("Get Contract Error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_FETCH_CONTRACT,
@@ -191,7 +191,7 @@ exports.deactivateContract = async (req, res) => {
       message: apiResponse.CONTRACT_DEACTIVATED_SUCCESSFULLY,
     });
   } catch (error) {
-    console.error("Deactivate Contract Error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_DEACTIVATE_CONTRACT,

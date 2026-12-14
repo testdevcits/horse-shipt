@@ -26,7 +26,7 @@ exports.getSettings = async (req, res) => {
       data: settings,
     });
   } catch (error) {
-    console.error("Error fetching shipper settings:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_FETCH_SHIPPER_SETTINGS,
@@ -61,7 +61,7 @@ exports.updateSettings = async (req, res) => {
       data: updated,
     });
   } catch (error) {
-    console.error("Error updating shipper settings:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_UPDATE_SHIPPER_SETTINGS,
@@ -98,7 +98,7 @@ exports.getSettingsById = async (req, res) => {
       data: settings,
     });
   } catch (error) {
-    console.error("Error fetching shipper settings by ID:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_FETCH_SHIPPER_SETTINGS_BY_ID,

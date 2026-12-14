@@ -31,7 +31,7 @@ exports.sendTestNotification = async (req, res) => {
       message: apiResponse.TEST_NOTIFICATION_SENT_SUCCESSFULLY,
     });
   } catch (err) {
-    console.error("Test notification error:", err);
+    
     res
       .status(500)
       .json({ success: false, message: apiResponse.FAILED_TO_SEND_TEST_NOTIFICATION });

@@ -34,7 +34,7 @@ const sendQuoteSms = async (shipperId, options = {}) => {
     const shipper = await Shipper.findById(shipperId);
 
     if (!shipper) {
-      console.warn("[SMS] Shipper not found:", shipperId);
+      
       return;
     }
 
@@ -42,7 +42,7 @@ const sendQuoteSms = async (shipperId, options = {}) => {
     const rawPhone = shipper.mobile || shipper.phone;
 
     if (!rawPhone) {
-      console.warn(`[SMS] No phone for shipper: ${shipper._id}`);
+      
       return;
     }
 
@@ -50,7 +50,7 @@ const sendQuoteSms = async (shipperId, options = {}) => {
     const phoneToUse = formatPhone(rawPhone);
 
     if (!phoneToUse) {
-      console.warn("[SMS] Invalid phone format:", rawPhone);
+      
       return;
     }
 
@@ -74,12 +74,12 @@ const sendQuoteSms = async (shipperId, options = {}) => {
     // ✅ FINAL FALLBACK MESSAGE (important)
     if (!message) {
       message = "You have a new quote update. Please check your dashboard.";
-      console.warn("[SMS] Using fallback message");
+      
     }
 
     // ---------------- TWILIO CHECK ----------------
     if (!process.env.TWILIO_PHONE) {
-      console.error("[SMS ERROR] TWILIO_PHONE missing in env");
+      
       return;
     }
 
@@ -91,7 +91,7 @@ const sendQuoteSms = async (shipperId, options = {}) => {
     });
     return sms;
   } catch (err) {
-    console.error("[ERROR] sendQuoteSms failed:", err.message);
+    
     throw err;
   }
 };

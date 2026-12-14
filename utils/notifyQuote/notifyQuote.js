@@ -78,7 +78,7 @@ const notifyQuote = async ({
           html,
         });
       } catch (emailError) {
-        console.error("[ERROR] Email failed:", emailError.message);
+        
       }
     }
 
@@ -89,13 +89,13 @@ const notifyQuote = async ({
 
         await sendSMS({ phone: phoneToUse, message });
       } catch (smsError) {
-        console.error("[ERROR] SMS failed:", smsError.message);
+        
       }
     } else {
-      console.warn("[WARN] Invalid or missing phone, SMS skipped");
+      
     }
   } catch (err) {
-    console.error("[ERROR] notifyQuote failed:", err.message);
+    
   }
 };
 

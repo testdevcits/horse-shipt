@@ -77,7 +77,7 @@ exports.addCustomerReview = async (req, res) => {
       });
     }
 
-    console.error("Add customer review error:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_SUBMIT_CUSTOMER_REVIEW,
@@ -101,7 +101,7 @@ exports.getMyCustomerReviews = async (req, res) => {
       data: reviews,
     });
   } catch (error) {
-    console.error("Get shipper customer reviews error:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_FETCH_SUBMITTED_CUSTOMER_REVIEWS,
@@ -128,7 +128,7 @@ exports.getReceivedCustomerReviews = async (req, res) => {
       data: reviews,
     });
   } catch (error) {
-    console.error("Get received customer reviews error:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_FETCH_CUSTOMER_REVIEWS,
@@ -190,7 +190,7 @@ exports.getPublicHappyConsumers = async (req, res) => {
       })),
     });
   } catch (error) {
-    console.error("Get public happy customers error:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_FETCH_HAPPY_CONSUMERS,

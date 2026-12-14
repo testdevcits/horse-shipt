@@ -131,7 +131,7 @@ exports.getCustomersForChat = async (req, res) => {
       data: formattedCustomers,
     });
   } catch (error) {
-    console.error("Get customers for chat error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_FETCH_CUSTOMERS_FOR_CHAT,

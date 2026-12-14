@@ -253,10 +253,7 @@ exports.streamQuoteDocument = async (req, res) => {
       try {
         quote = await refreshGeneratedContract(quote, pdfBuffer);
       } catch (contractError) {
-        console.warn("[CUSTOMER CONTRACT SAVE FALLBACK]", {
-          quoteId: quote._id.toString(),
-          message: contractError.message,
-        });
+        
       }
 
       return streamPdfBuffer({
@@ -276,10 +273,7 @@ exports.streamQuoteDocument = async (req, res) => {
           quote = await ensureDeliveryInvoices({ quote, shipment: quote.shipment });
           await quote.save();
         } catch (invoiceError) {
-          console.warn("[CUSTOMER INVOICE SAVE FALLBACK]", {
-            quoteId: quote._id.toString(),
-            message: invoiceError.message,
-          });
+          
         }
       }
 
@@ -327,12 +321,7 @@ exports.streamQuoteDocument = async (req, res) => {
         break;
       } catch (error) {
         lastError = error;
-        console.warn("[QUOTE DOCUMENT STREAM RETRY]", {
-          quoteId: quote._id.toString(),
-          documentType,
-          status: error.response?.status,
-          message: error.message,
-        });
+        
       }
     }
 
@@ -347,7 +336,7 @@ exports.streamQuoteDocument = async (req, res) => {
 
     response.data.pipe(res);
   } catch (error) {
-    console.error("[QUOTE DOCUMENT STREAM ERROR]", error.message);
+    
     return sendDocumentError(
       res,
       502,
@@ -364,11 +353,7 @@ const destroyQuoteAsset = async (asset) => {
       await cloudinary.uploader.destroy(asset.public_id, { resource_type });
       return;
     } catch (error) {
-      console.warn("[QUOTE CLEANUP] Failed to destroy quote asset", {
-        publicId: asset.public_id,
-        resource_type,
-        message: error.message,
-      });
+      
     }
   }
 };
@@ -537,14 +522,7 @@ exports.acceptQuoteWithSignature = async (req, res) => {
       { upsert: true, new: true, setDefaultsOnInsert: true, session }
     );
 
-    console.log("[QUOTE ACCEPT] CustomerQuote mirror saved", {
-      customerQuoteId: acceptedMirror?._id?.toString(),
-      quoteId: quote._id.toString(),
-      shipmentId: quote.shipment._id.toString(),
-      shipperId: quote.shipper._id.toString(),
-      customerId: customerId.toString(),
-      status: acceptedMirror?.status,
-    });
+    
 
     // COMMIT TRANSACTION
     await session.commitTransaction();
@@ -575,7 +553,7 @@ exports.acceptQuoteWithSignature = async (req, res) => {
           },
         });
       } catch (err) {
-        console.error("[ERROR] Notification failed:", err.message);
+        
       }
     }
 
@@ -623,7 +601,7 @@ exports.acceptQuoteWithSignature = async (req, res) => {
         currency: quote.currency,
       },
     }).catch((error) =>
-      console.error("[ADMIN NOTIFICATION] quote_accepted failed:", error.message)
+      undefined
     );
 
     // ---------------- RESPONSE ----------------
@@ -647,7 +625,7 @@ exports.acceptQuoteWithSignature = async (req, res) => {
       await abortQuoteSession(session);
     }
 
-    console.error("acceptQuoteWithSignature error:", error);
+    
 
     return errorResponse(
       res,
@@ -727,11 +705,7 @@ exports.rejectQuote = async (req, res) => {
           await stripe.paymentIntents.cancel(paymentIntent.id);
         }
       } catch (error) {
-        console.warn("[QUOTE REJECT] Stripe payment intent cleanup skipped", {
-          quoteId: quote._id.toString(),
-          paymentIntentId: quote.stripePaymentIntentId,
-          message: error.message,
-        });
+        
       }
     }
 
@@ -760,13 +734,7 @@ exports.rejectQuote = async (req, res) => {
       destroyQuoteAsset(quote.shipperContract),
     ]);
 
-    console.log("[QUOTE REJECT] Deleted rejected quote everywhere", {
-      quoteId: quote._id.toString(),
-      shipmentId: shipmentId.toString(),
-      shipperId: shipperId.toString(),
-      customerId: customerId.toString(),
-      mirrorDeletedCount: mirrorDeleteResult.deletedCount || 0,
-    });
+    
 
     const [remainingQuote, remainingMirror] = await Promise.all([
       ShipmentQuote.findById(quote._id).lean(),
@@ -774,13 +742,7 @@ exports.rejectQuote = async (req, res) => {
     ]);
 
     if (remainingQuote || remainingMirror) {
-      console.error("[QUOTE REJECT] Rejected quote cleanup incomplete", {
-        quoteId: quote._id.toString(),
-        remainingQuoteId: remainingQuote?._id?.toString() || null,
-        remainingMirrorId: remainingMirror?._id?.toString() || null,
-        shipmentId,
-        shipperId,
-      });
+      
       return errorResponse(
         res,
         500,
@@ -831,7 +793,7 @@ exports.rejectQuote = async (req, res) => {
         deleted: true,
       },
     }).catch((error) =>
-      console.error("[ADMIN NOTIFICATION] quote_rejected failed:", error.message)
+      undefined
     );
 
     return successResponse(
@@ -842,7 +804,7 @@ exports.rejectQuote = async (req, res) => {
       { quoteId: quote._id, deleted: true }
     );
   } catch (error) {
-    console.error("rejectQuote error:", error);
+    
     return errorResponse(
       res,
       500,
@@ -861,8 +823,14 @@ exports.getQuotesByShipment = async (req, res) => {
     const customerId = req.user._id;
 
     // Pagination params
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
+    const requestedPage = Number.parseInt(req.query.page, 10);
+    const requestedLimit = Number.parseInt(req.query.limit, 10);
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
+      ? requestedPage
+      : 1;
+    const limit = Number.isSafeInteger(requestedLimit)
+      ? Math.min(Math.max(requestedLimit, 1), 100)
+      : 10;
     const skip = (page - 1) * limit;
 
     const shipment = await CustomerShipment.findById(shipmentId).populate(
@@ -887,18 +855,16 @@ exports.getQuotesByShipment = async (req, res) => {
       });
     }
 
-    // Total count
-    const totalQuotes = await ShipmentQuote.countDocuments({
-      shipment: shipmentId,
-    });
-
-    // Paginated data
-    const quotes = await ShipmentQuote.find({ shipment: shipmentId })
-      .populate("shipper", "name email phone companyName")
-      .populate("vehicle")
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
+    // Count and page data are independent after ownership is confirmed.
+    const [totalQuotes, quotes] = await Promise.all([
+      ShipmentQuote.countDocuments({ shipment: shipmentId }),
+      ShipmentQuote.find({ shipment: shipmentId })
+        .populate("shipper", "name email phone companyName")
+        .populate("vehicle")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+    ]);
 
     return res.status(200).json({
       success: true,
@@ -909,7 +875,7 @@ exports.getQuotesByShipment = async (req, res) => {
       quotes,
     });
   } catch (error) {
-    console.error("getQuotesByShipment error:", error);
+    
 
     return res.status(500).json({
       success: false,
@@ -960,7 +926,7 @@ exports.getQuoteById = async (req, res) => {
       quote,
     });
   } catch (error) {
-    console.error("getQuoteById error:", error);
+    
 
     return res.status(500).json({
       success: false,
@@ -1053,7 +1019,7 @@ exports.createPaymentIntent = async (req, res) => {
       currency: quote.currency || "usd",
     });
   } catch (error) {
-    console.error("createPaymentIntent error:", error);
+    
 
     return res.status(500).json({
       success: false,
@@ -1200,7 +1166,7 @@ exports.cancelQuote = async (req, res) => {
           refundStatus = "pending";
         }
       } catch (err) {
-        console.error("Stripe error:", err.message);
+        
         refundStatus = "failed";
       }
     } else {
@@ -1268,7 +1234,7 @@ exports.cancelQuote = async (req, res) => {
         refundStatus,
       },
     }).catch((error) =>
-      console.error("[ADMIN NOTIFICATION] quote_cancelled failed:", error.message)
+      undefined
     );
 
     /* ---------------- RESPONSE ---------------- */
@@ -1283,7 +1249,7 @@ exports.cancelQuote = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("cancelQuote error:", error);
+    
 
     return res.status(500).json({
       success: false,
@@ -1298,9 +1264,10 @@ exports.getCustomerStripePayments = async (req, res) => {
     const customerEmail = req.user.email;
 
     // ---------------- GET STRIPE CHARGES ----------------
-    const charges = await stripe.charges.list({
-      limit: 20,
-    });
+    const [charges, refundPage] = await Promise.all([
+      stripe.charges.list({ limit: 20 }),
+      stripe.refunds.list({ limit: 100 }),
+    ]);
 
     // ---------------- FILTER CUSTOMER PAYMENTS ----------------
     const customerCharges = charges.data.filter(
@@ -1309,7 +1276,6 @@ exports.getCustomerStripePayments = async (req, res) => {
         charge.metadata?.customerEmail === customerEmail
     );
 
-    const refundPage = await stripe.refunds.list({ limit: 100 });
     let customerRefunds = refundPage.data.filter((refund) => {
       const quoteId = refund.metadata?.quoteId;
       return quoteId && refund.metadata?.type === "customer_refund";
@@ -1327,7 +1293,10 @@ exports.getCustomerStripePayments = async (req, res) => {
 
     const quoteOwners = quoteIds.length
       ? await ShipmentQuote.find({ _id: { $in: quoteIds } })
-          .populate({ path: "shipment", select: "customer" })
+          .populate({
+            path: "shipment",
+            select: "customer pickupLocation deliveryLocation origin destination",
+          })
           .select("_id shipper shipment")
           .lean()
       : [];
@@ -1366,18 +1335,9 @@ exports.getCustomerStripePayments = async (req, res) => {
       };
     });
 
-    // ---------------- FETCH QUOTES + SHIPMENT ----------------
-    const quotes = await ShipmentQuote.find({
-      _id: { $in: quoteIds },
-    })
-      .populate({
-        path: "shipment",
-        select: "pickupLocation deliveryLocation origin destination",
-      })
-      .select("shipment");
-
+    // quoteOwners already includes the shipment fields used to format rows.
     const quoteMap = {};
-    quotes.forEach((q) => {
+    quoteOwners.forEach((q) => {
       quoteMap[q._id.toString()] = q;
     });
 
@@ -1523,7 +1483,7 @@ exports.getCustomerStripePayments = async (req, res) => {
       payments: formatted,
     });
   } catch (error) {
-    console.error("Stripe payments error:", error);
+    
 
     return res.status(500).json({
       success: false,

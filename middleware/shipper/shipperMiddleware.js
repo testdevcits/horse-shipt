@@ -40,7 +40,7 @@ exports.shipperAuth = async (req, res, next) => {
     req.shipper = user; //  set req.shipper for backward compatibility
     next();
   } catch (err) {
-    console.error("ShipperMiddleware Error:", err);
+    
     res.status(500).json({
       success: false,
       message: "Server error in Shipper authentication",

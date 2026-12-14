@@ -32,7 +32,7 @@ const sendCustomerPaymentEmail = async (to, subject, text, html = null) => {
 
     await transporter.sendMail(mailOptions);
   } catch (err) {
-    console.error("[CUSTOMER PAYMENT EMAIL] Error:", err);
+    
     throw err; // throw so API can handle it
   }
 };

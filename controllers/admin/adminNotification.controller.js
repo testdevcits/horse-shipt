@@ -50,7 +50,7 @@ exports.getNotificationSettings = async (_req, res) => {
       data: formatSettings(settings),
     });
   } catch (error) {
-    console.error("Get admin notification settings error:", error);
+    
     return res.status(500).json({
       success: false,
       message: "Failed to fetch admin notification settings",
@@ -126,7 +126,7 @@ exports.updateNotificationSettings = async (req, res) => {
     });
   } catch (error) {
     if (error.status) return res.status(error.status).json({ success: false, message: error.message });
-    console.error("Update admin notification settings error:", error);
+    
     return res.status(500).json({
       success: false,
       message: "Failed to update admin notification settings",
@@ -195,7 +195,7 @@ exports.getNotifications = async (req, res) => {
     });
   } catch (error) {
     if (error.status) return res.status(error.status).json({ success: false, message: error.message });
-    console.error("Get admin notifications error:", error);
+    
     return res.status(500).json({
       success: false,
       message: "Failed to fetch admin notifications",
@@ -246,7 +246,7 @@ exports.markNotificationsRead = async (req, res) => {
       data: { modifiedCount: result.modifiedCount || 0 },
     });
   } catch (error) {
-    console.error("Mark admin notifications read error:", error);
+    
     return res.status(500).json({
       success: false,
       message: "Failed to mark notifications read",
@@ -273,7 +273,7 @@ exports.deleteNotifications = async (req, res) => {
       data: { deletedCount: result.deletedCount || 0 },
     });
   } catch (error) {
-    console.error("Delete admin notifications error:", error);
+    
     return res.status(500).json({
       success: false,
       message: "Failed to delete notifications",
@@ -306,7 +306,7 @@ exports.deleteNotification = async (req, res) => {
       message: "Notification deleted successfully",
     });
   } catch (error) {
-    console.error("Delete admin notification error:", error);
+    
     return res.status(500).json({
       success: false,
       message: "Failed to delete notification",

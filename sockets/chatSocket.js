@@ -208,7 +208,7 @@ module.exports = (io) => {
 
         if (ack) ack({ success: true, message: msg });
       } catch (error) {
-        console.error("Socket sendMessage error:", error);
+        
         if (ack) {
           ack({
             success: false,

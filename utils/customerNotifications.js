@@ -31,7 +31,7 @@ const sendCustomerNotification = async (userId, type, payload) => {
       );
     }
   } catch (err) {
-    console.error("Error sending customer notification:", err);
+    
   }
 };
 

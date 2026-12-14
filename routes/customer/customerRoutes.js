@@ -42,11 +42,8 @@ const {
 const {
   createShipment,
   getShipmentById,
-  updateShipment,
   deleteShipment,
   updateShipmentLocation,
-  notifyShipmentAccepted,
-  fetchShipmentById,
   publishShipment,
   getSingleShipmentForMap,
   getUpcomingShipmentsByCustomer,
@@ -168,9 +165,6 @@ router.post(
   "/shipments",
   customerAuth,
   upload.any(), // temp storage for Cloudinary
-  (req, res, next) => {
-    next();
-  },
   createShipment
 );
 
@@ -210,43 +204,6 @@ const {
 } = require("../../controllers/customer/shipmentInvitationController");
 router.use("/shipment", inviteRoute);
 router.get("/shipments/:id/map", customerAuth, getSingleShipmentForMap);
-
-// Update shipment
-router.put(
-  "/shipments/:shipmentId",
-  customerAuth,
-  upload.any(),
-  async (req, res) => {
-    try {
-      const shipmentBefore = await fetchShipmentById(
-        req.params.shipmentId,
-        req.user._id
-      );
-
-      await updateShipment(
-        {
-          params: { shipmentId: req.params.shipmentId },
-          body: req.body,
-          user: req.user,
-          files: req.files,
-        },
-        res
-      );
-
-      if (
-        req.body.status === "accepted" &&
-        req.body.shipper &&
-        shipmentBefore?.status !== "accepted"
-      ) {
-        const shipperName = req.body.shipperName || "Your Shipper";
-        await notifyShipmentAccepted(req.params.shipmentId, shipperName);
-      }
-    } catch (err) {
-      console.error("Error updating shipment:", err);
-      res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
-    }
-  }
-);
 
 router.delete("/shipments/:shipmentId", customerAuth, deleteShipment);
 router.patch(

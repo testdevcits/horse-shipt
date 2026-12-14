@@ -31,7 +31,7 @@ const sendQuoteEmail = async (shipperId, subject, data) => {
     const shipper = await Shipper.findById(shipperId);
 
     if (!shipper || !shipper.email) {
-      console.warn("[QUOTE MAIL] No valid email for shipper:", shipperId);
+      
       return;
     }
 
@@ -78,14 +78,14 @@ const sendQuoteEmail = async (shipperId, subject, data) => {
     });
 
   } catch (error) {
-    console.error("[QUOTE MAIL ERROR]", error.message);
+    
   }
 };
 
 const sendCustomerQuoteReceivedEmail = async (customer, subject, data) => {
   try {
     if (!customer?.email) {
-      console.warn("[QUOTE MAIL] No valid email for customer:", customer?._id);
+      
       return;
     }
 
@@ -139,7 +139,7 @@ const sendCustomerQuoteReceivedEmail = async (customer, subject, data) => {
       html,
     });
   } catch (error) {
-    console.error("[CUSTOMER QUOTE MAIL ERROR]", error.message);
+    
   }
 };
 

@@ -42,7 +42,7 @@ const sendEmail = async ({ email, link }) => {
       html,
     });
   } catch (error) {
-    console.error("[ERROR] Email error:", error.message);
+    
     throw error;
   }
 };
@@ -103,7 +103,7 @@ exports.subscribeNewsletter = async (req, res) => {
 
     return successResponse(res, 200, newsletterResponse.VERIFICATION_SENT);
   } catch (error) {
-    console.error("[ERROR] Subscribe Error:", error);
+    
     return errorResponse(res, 500, generalResponse.SERVER_ERROR, {
       error: error.message,
     });
@@ -154,7 +154,7 @@ exports.verifyEmail = async (req, res) => {
 
     return successResponse(res, 200, newsletterResponse.VERIFIED);
   } catch (error) {
-    console.error("[ERROR] Verify Error:", error);
+    
     return errorResponse(res, 500, generalResponse.SERVER_ERROR, {
       error: error.message,
     });
@@ -204,7 +204,7 @@ exports.getAllSubscribers = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("[ERROR] Fetch Error:", error);
+    
     return errorResponse(res, 500, generalResponse.SERVER_ERROR, {
       error: error.message,
     });
@@ -268,7 +268,7 @@ exports.deleteSubscriber = async (req, res) => {
     // If neither ID nor ids array provided
     return errorResponse(res, 400, newsletterResponse.SUBSCRIBER_IDS_REQUIRED);
   } catch (error) {
-    console.error("[ERROR] Delete Error:", error);
+    
     return errorResponse(res, 500, generalResponse.SERVER_ERROR, {
       error: error.message,
     });
@@ -340,10 +340,7 @@ exports.sendNewsletter = async (req, res) => {
     const failed = results.filter((r) => r.status === "rejected");
 
     if (failed.length > 0) {
-      console.error(
-        "[DEBUG] Failed email details:",
-        failed.map((f) => f.reason)
-      );
+      
     }
 
     const deliverySummary = {
@@ -376,7 +373,7 @@ exports.sendNewsletter = async (req, res) => {
       deliverySummary
     );
   } catch (error) {
-    console.error("[ERROR] Send newsletter error:", error);
+    
     return errorResponse(res, 500, newsletterResponse.SEND_FAILED, {
       error: error.message,
     });

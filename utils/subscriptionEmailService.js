@@ -62,7 +62,7 @@ const sendSubscriptionEmail = async ({
       html,
     });
   } catch (error) {
-    console.error("Email error:", error.message);
+    
   }
 };
 

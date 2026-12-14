@@ -92,7 +92,7 @@ passport.use(
 
         done(null, { redirectUrl });
       } catch (err) {
-        console.error("Google OAuth Error:", err);
+        
         done(err, null);
       }
     }

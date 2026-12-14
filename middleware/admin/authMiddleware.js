@@ -56,7 +56,7 @@ exports.authMiddleware = (allowedRoles = []) => {
       req.user = user;
       next();
     } catch (err) {
-      console.error("AuthMiddleware Error:", err);
+      
       res.status(500).json({
         success: false,
         message: "Server error in authentication",

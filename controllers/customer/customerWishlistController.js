@@ -111,7 +111,7 @@ exports.getMyWishlist = async (req, res) => {
       shipperIds: data.map((shipper) => shipper.id),
     });
   } catch (error) {
-    console.error("Get customer wishlist error:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR,
@@ -172,7 +172,7 @@ exports.toggleWishlistShipper = async (req, res) => {
       });
     }
 
-    console.error("Toggle customer wishlist error:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR,
@@ -196,7 +196,7 @@ exports.removeWishlistShipper = async (req, res) => {
       message: "Shipper removed from wishlist",
     });
   } catch (error) {
-    console.error("Remove customer wishlist error:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR,

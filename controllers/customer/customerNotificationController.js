@@ -1,19 +1,25 @@
 const { apiResponse } = require("../../responses/api.response");
 const CustomerNotification = require("../../models/customer/CustomerNotificationModel");
+const CUSTOMER_NOTIFICATION_TYPES = new Set([
+  "newQuote",
+  "offerInteraction",
+  "newMessage",
+  "question",
+  "newReview",
+  "upcomingShipment",
+  "shipmentUpdates",
+]);
 
 // ---------------- Get Current User Notification Settings ----------------
 exports.getSettings = async (req, res) => {
   try {
     const userId = req.user._id;
 
-    // Try to find notification settings
-    let notification = await CustomerNotification.findOne({ user: userId });
-
-    // If not exists, create default with all settings true
-    if (!notification) {
-      notification = await CustomerNotification.create({ user: userId });
-    }
-
+    let notification = await CustomerNotification.findOneAndUpdate(
+      { user: userId },
+      { $setOnInsert: { user: userId } },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    );
     if (notification.settings.question === undefined) {
       notification.settings.question = true;
       await notification.save();
@@ -25,7 +31,7 @@ exports.getSettings = async (req, res) => {
       data: notification.settings,
     });
   } catch (err) {
-    console.error("Get Notification Settings Error:", err);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_FETCH_NOTIFICATION_SETTINGS,
@@ -40,27 +46,27 @@ exports.updateSetting = async (req, res) => {
     const { type } = req.params; // e.g., newQuote, newMessage
     const { value } = req.body; // true/false
 
-    let notification = await CustomerNotification.findOne({ user: userId });
-
-    // If not exists, create default
-    if (!notification) {
-      notification = await CustomerNotification.create({ user: userId });
-    }
-
-    if (notification.settings.question === undefined) {
-      notification.settings.question = true;
-    }
-
-    // Check if type is valid
-    if (!(type in notification.settings)) {
+    if (!CUSTOMER_NOTIFICATION_TYPES.has(type)) {
       return res.status(400).json({
         success: false,
         message: apiResponse.INVALID_NOTIFICATION_TYPE,
       });
     }
+    if (typeof value !== "boolean") {
+      return res.status(400).json({
+        success: false,
+        message: "Notification value must be true or false",
+      });
+    }
 
-    notification.settings[type] = value;
-    await notification.save();
+    const notification = await CustomerNotification.findOneAndUpdate(
+      { user: userId },
+      {
+        $set: { [`settings.${type}`]: value },
+        $setOnInsert: { user: userId },
+      },
+      { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true }
+    );
 
     return res.status(200).json({
       success: true,
@@ -68,7 +74,7 @@ exports.updateSetting = async (req, res) => {
       data: notification.settings,
     });
   } catch (err) {
-    console.error("Update Notification Setting Error:", err);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_UPDATE_NOTIFICATION_SETTING,

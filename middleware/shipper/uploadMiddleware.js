@@ -20,7 +20,7 @@ try {
     fs.mkdirSync(uploadPath, { recursive: true });
   }
 } catch (err) {
-  console.error("Error creating upload folder:", err.message);
+  
 }
 
 // -------------------------

@@ -139,15 +139,4 @@ for (const file of files) {
 
 writeResponseFile();
 
-console.log(
-  JSON.stringify(
-    {
-      scannedFiles: files.length,
-      changedFiles,
-      responseMessages: messages.size,
-      responseFile: path.relative(process.cwd(), responseFile),
-    },
-    null,
-    2
-  )
-);
+

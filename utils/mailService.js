@@ -18,7 +18,7 @@ const transporter = nodemailer.createTransport({
 // -------------------- VERIFY CONNECTION --------------------
 transporter.verify((error) => {
   if (error) {
-    console.error("SMTP ERROR:", error.message);
+    
   } else {
   }
 });
@@ -29,16 +29,7 @@ exports.sendOtpMail = async (email, otp) => {
   const traceId = randomUUID();
   const startedAt = Date.now();
   const maskedEmail = String(email).replace(/^([^@])[^@]*@/, "$1***@");
-  console.info("[SIGNUP OTP MAIL] Sending", {
-    traceId,
-    recipient: maskedEmail,
-    host: process.env.EMAIL_HOST,
-    port: Number(process.env.EMAIL_PORT) || 465,
-    secure: Number(process.env.EMAIL_PORT) === 465,
-    user: process.env.EMAIL_USER,
-    passwordConfigured: Boolean(process.env.EMAIL_PASS),
-    from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
-  });
+  
   try {
     const result = await transporter.sendMail({
       from:
@@ -56,23 +47,9 @@ exports.sendOtpMail = async (email, otp) => {
         note: "If you did not request this, you can safely ignore this email.",
       }),
     });
-    console.info("[SIGNUP OTP MAIL] SMTP result", {
-      traceId,
-      elapsedMs: Date.now() - startedAt,
-      messageId: result.messageId,
-      acceptedCount: result.accepted?.length || 0,
-      rejectedCount: result.rejected?.length || 0,
-    });
+    
   } catch (error) {
-    console.error("[SIGNUP OTP MAIL] Failed", {
-      traceId,
-      elapsedMs: Date.now() - startedAt,
-      code: error.code,
-      responseCode: error.responseCode,
-      command: error.command,
-      // Avoid dumping the error object, which may contain message content.
-      response: String(error.response || "").split(String(otp)).join("[REDACTED]"),
-    });
+    
     throw error;
   }
 };
@@ -97,7 +74,7 @@ exports.sendPasswordResetOtpMail = async (email, otp) => {
       }),
     });
   } catch (error) {
-    console.error("PASSWORD RESET OTP MAIL ERROR:", error.message);
+    
     throw error;
   }
 };

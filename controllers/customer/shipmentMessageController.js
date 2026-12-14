@@ -1,4 +1,5 @@
 const { apiResponse } = require("../../responses/api.response");
+const mongoose = require("mongoose");
 const ShipmentMessage = require("../../models/ShipmentMessage");
 const CustomerShipment = require("../../models/customer/CustomerShipment");
 const { emitToUser } = require("../../sockets/realtimeSocket");
@@ -11,16 +12,30 @@ exports.sendMessage = async (req, res) => {
     const { shipmentId, message } = req.body;
     const customerId = req.user._id;
 
-    if (!shipmentId || !message) {
+    if (!shipmentId || typeof message !== "string" || !message.trim()) {
       return res.status(400).json({
         success: false,
         message: apiResponse.SHIPMENT_ID_AND_MESSAGE_ARE_REQUIRED,
       });
     }
+    if (!mongoose.isValidObjectId(shipmentId)) {
+      return res.status(400).json({
+        success: false,
+        message: apiResponse.INVALID_SHIPMENT_ID,
+      });
+    }
+    const cleanMessage = message.trim();
+    if (cleanMessage.length > 3000) {
+      return res.status(400).json({
+        success: false,
+        message: "Message must be 3000 characters or fewer",
+      });
+    }
 
-    const shipment = await CustomerShipment.findById(shipmentId)
-      .populate("customer", "_id name")
-      .populate("shipper", "_id name");
+    const shipment = await CustomerShipment.findOne({
+      _id: shipmentId,
+      customer: customerId,
+    }).populate("shipper", "_id name");
 
     if (!shipment) {
       return res.status(404).json({
@@ -29,10 +44,10 @@ exports.sendMessage = async (req, res) => {
       });
     }
 
-    if (shipment.customer._id.toString() !== customerId.toString()) {
-      return res.status(403).json({
+    if (!shipment.shipper?._id) {
+      return res.status(409).json({
         success: false,
-        message: apiResponse.YOU_CAN_ONLY_SEND_MESSAGES_FOR_YOUR_OWN_SHIPMENTS,
+        message: "A shipper must be assigned before sending a shipment message",
       });
     }
 
@@ -40,26 +55,24 @@ exports.sendMessage = async (req, res) => {
       shipment: shipment._id,
       senderType: "customer",
       senderId: customerId,
-      customer: shipment.customer._id,
-      shipper: shipment.shipper ? shipment.shipper._id : null,
-      message,
+      customer: customerId,
+      shipper: shipment.shipper._id,
+      message: cleanMessage,
     });
 
     await newMessage.save();
 
-    if (shipment.shipper?._id) {
-      emitToUser(req.app.get("io"), {
-        role: "shipper",
-        userId: shipment.shipper._id,
-        event: "horse_shipt:shipment_message_created",
-        payload: newMessage,
-        notification: {
-          type: "shipment_message",
-          title: "New shipment message",
-          message: `${shipment.customer.name || "A customer"} sent a shipment message.`,
-        },
-      });
-    }
+    emitToUser(req.app.get("io"), {
+      role: "shipper",
+      userId: shipment.shipper._id,
+      event: "horse_shipt:shipment_message_created",
+      payload: newMessage,
+      notification: {
+        type: "shipment_message",
+        title: "New shipment message",
+        message: `${req.user.name || "A customer"} sent a shipment message.`,
+      },
+    });
 
     return res.status(201).json({
       success: true,
@@ -67,11 +80,10 @@ exports.sendMessage = async (req, res) => {
       data: newMessage,
     });
   } catch (error) {
-    console.error("Customer message error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_SENDING_MESSAGE,
-      error: error.message,
     });
   }
 };
@@ -108,7 +120,7 @@ exports.getMessages = async (req, res) => {
       data: messages,
     });
   } catch (error) {
-    console.error("Get customer messages error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_FETCHING_MESSAGES,

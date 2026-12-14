@@ -220,7 +220,7 @@ exports.trackShipment = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("[TRACK SHIPMENT ERROR]", error);
+    
 
     return res.status(500).json({
       success: false,

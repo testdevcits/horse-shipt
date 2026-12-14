@@ -10,7 +10,7 @@ exports.verifyVINData = async (vin) => {
 
     return response.data.Results[0];
   } catch (error) {
-    console.error("VIN API Error:", error.message);
+    
     return null;
   }
 };

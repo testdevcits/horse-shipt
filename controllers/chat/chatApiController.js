@@ -265,7 +265,7 @@ exports.getOrCreateRoom = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("getOrCreateRoom error:", error);
+    
     return res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || "Failed to open chat room.",
@@ -316,7 +316,7 @@ exports.getRoomMessages = async (req, res) => {
       })),
     });
   } catch (error) {
-    console.error("getRoomMessages error:", error);
+    
     return res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || apiResponse.FAILED_TO_LOAD_MESSAGES,
@@ -396,7 +396,7 @@ exports.sendRoomMessage = async (req, res) => {
       if (process.env.REDIS_URL && !sharedAdapterReady) {
         // Persisted messages still succeed; socket connections are rejected
         // until the shared adapter returns.
-        console.error("Chat socket adapter is unavailable.");
+        
       }
 
       const relatedRoomIds = await getRelatedRoomIds(room);
@@ -447,7 +447,7 @@ exports.sendRoomMessage = async (req, res) => {
       data: chatMessage,
     });
   } catch (error) {
-    console.error("sendRoomMessage error:", error);
+    
     return res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || "Failed to send message.",
@@ -557,7 +557,7 @@ exports.editRoomMessage = async (req, res) => {
       data: message,
     });
   } catch (error) {
-    console.error("editRoomMessage error:", error);
+    
     return res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || "Failed to edit message.",
@@ -661,7 +661,7 @@ exports.deleteRoomMessage = async (req, res) => {
       data: message,
     });
   } catch (error) {
-    console.error("deleteRoomMessage error:", error);
+    
     return res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || "Failed to delete message.",

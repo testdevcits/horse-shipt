@@ -255,7 +255,7 @@ const getPlatformCountry = async () => {
     const account = await stripe.accounts.retrieve();
     return account.country || "US";
   } catch (err) {
-    console.error("Stripe Platform Account Error:", err);
+    
     return "US";
   }
 };
@@ -264,16 +264,12 @@ const getPlatformCountry = async () => {
 // CREATE STRIPE CONNECT ACCOUNT (EXPRESS)
 // ==========================================================
 exports.createStripeAccount = async (req, res) => {
-  console.log("[STRIPE CREATE ACCOUNT] request", {
-    userId: req.user?.id,
-  });
+  
   try {
     const shipper = await Shipper.findById(req.user.id);
 
     if (!shipper) {
-      console.warn("[STRIPE CREATE ACCOUNT] shipper not found", {
-        userId: req.user?.id,
-      });
+      
       return res.status(404).json({
         success: false,
         message: apiResponse.SHIPPER_NOT_FOUND,
@@ -282,10 +278,7 @@ exports.createStripeAccount = async (req, res) => {
 
     // Already exists
     if (shipper.stripeAccountId) {
-      console.log("[STRIPE CREATE ACCOUNT] already exists", {
-        userId: shipper._id.toString(),
-        stripeAccountId: shipper.stripeAccountId,
-      });
+      
       return res.status(200).json({
         success: true,
         message: apiResponse.STRIPE_ACCOUNT_ALREADY_EXISTS,
@@ -327,11 +320,7 @@ exports.createStripeAccount = async (req, res) => {
 
     await shipper.save();
 
-    console.log("[STRIPE CREATE ACCOUNT] created", {
-      userId: shipper._id.toString(),
-      stripeAccountId: account.id,
-      accountCountry,
-    });
+    
 
     res.status(200).json({
       success: true,
@@ -340,12 +329,7 @@ exports.createStripeAccount = async (req, res) => {
       accountCountry,
     });
   } catch (error) {
-    console.error("[STRIPE CREATE ACCOUNT] failed", {
-      userId: req.user?.id,
-      type: error.type,
-      code: error.code,
-      message: error.message,
-    });
+    
 
     res.status(500).json({
       success: false,
@@ -359,17 +343,12 @@ exports.createStripeAccount = async (req, res) => {
 // CREATE STRIPE ONBOARDING LINK
 // ==========================================================
 exports.createOnboardingLink = async (req, res) => {
-  console.log("[STRIPE ONBOARDING] request", {
-    userId: req.user?.id,
-  });
+  
   try {
     const shipper = await Shipper.findById(req.user.id);
 
     if (!shipper || !shipper.stripeAccountId) {
-      console.warn("[STRIPE ONBOARDING] account missing", {
-        userId: req.user?.id,
-        hasShipper: Boolean(shipper),
-      });
+      
       return res.status(400).json({
         success: false,
         message: apiResponse.STRIPE_ACCOUNT_NOT_CREATED,
@@ -379,12 +358,7 @@ exports.createOnboardingLink = async (req, res) => {
     const refreshUrl = buildFrontendUrl("/shipper/dashboard?stripe=refresh");
     const returnUrl = buildFrontendUrl("/shipper/dashboard?stripe=success");
 
-    console.log("[STRIPE ONBOARDING LINK]", {
-      shipperId: shipper._id.toString(),
-      stripeAccountId: shipper.stripeAccountId,
-      refreshUrl,
-      returnUrl,
-    });
+    
 
     const accountLink = await stripe.accountLinks.create({
       account: shipper.stripeAccountId,
@@ -398,24 +372,14 @@ exports.createOnboardingLink = async (req, res) => {
       collect: "eventually_due",
     });
 
-    console.log("[STRIPE ONBOARDING] link created", {
-      userId: shipper._id.toString(),
-      stripeAccountId: shipper.stripeAccountId,
-      refreshUrl,
-      returnUrl,
-    });
+    
 
     res.json({
       success: true,
       onboardingUrl: accountLink.url,
     });
   } catch (error) {
-    console.error("[STRIPE ONBOARDING] failed", {
-      userId: req.user?.id,
-      type: error.type,
-      code: error.code,
-      message: error.message,
-    });
+    
 
     res.status(500).json({
       success: false,
@@ -429,17 +393,12 @@ exports.createOnboardingLink = async (req, res) => {
 // CHECK STRIPE ACCOUNT STATUS
 // ==========================================================
 exports.checkStripeStatus = async (req, res) => {
-  console.log("[STRIPE STATUS] request", {
-    userId: req.user?.id,
-  });
+  
   try {
     const shipper = await Shipper.findById(req.user.id);
 
     if (!shipper || !shipper.stripeAccountId) {
-      console.warn("[STRIPE STATUS] account missing", {
-        userId: req.user?.id,
-        hasShipper: Boolean(shipper),
-      });
+      
       return res.status(400).json({
         success: false,
         message: apiResponse.STRIPE_ACCOUNT_NOT_CREATED,
@@ -459,14 +418,7 @@ exports.checkStripeStatus = async (req, res) => {
 
     await shipper.save();
 
-    console.log("[STRIPE STATUS] result", {
-      userId: shipper._id.toString(),
-      stripeAccountId: shipper.stripeAccountId,
-      detailsSubmitted: account.details_submitted,
-      chargesEnabled: account.charges_enabled,
-      payoutsEnabled: account.payouts_enabled,
-      currentlyDueCount: account.requirements?.currently_due?.length || 0,
-    });
+    
 
     res.json({
       success: true,
@@ -478,12 +430,7 @@ exports.checkStripeStatus = async (req, res) => {
       requirements: account.requirements,
     });
   } catch (error) {
-    console.error("[STRIPE STATUS] failed", {
-      userId: req.user?.id,
-      type: error.type,
-      code: error.code,
-      message: error.message,
-    });
+    
 
     res.status(500).json({
       success: false,
@@ -507,7 +454,7 @@ exports.stripeWebhook = async (req, res) => {
       process.env.STRIPE_WEBHOOK_SECRET
     );
   } catch (err) {
-    console.error("Webhook Signature Error:", err.message);
+    
     return res.status(400).send(`Webhook Error: ${err.message}`);
   }
 
@@ -586,10 +533,7 @@ exports.stripeWebhook = async (req, res) => {
             } catch (feeError) {
               // Don't fail/retry a successful payment webhook because fee lookup failed.
               // Existing payout processing also retrieves and stores the actual fee.
-              console.warn(
-                "[STRIPE FEE CAPTURE] Could not record fee at payment time:",
-                feeError.message
-              );
+              
             }
           }
 
@@ -610,7 +554,7 @@ exports.stripeWebhook = async (req, res) => {
               stripePaymentIntentId: data.id,
             },
           }).catch((error) =>
-            console.error("[ADMIN NOTIFICATION] payment_received failed:", error.message)
+            undefined
           );
         }
         break;
@@ -780,7 +724,7 @@ exports.stripeWebhook = async (req, res) => {
 
     return res.json({ received: true });
   } catch (error) {
-    console.error("Webhook Processing Error:", error);
+    
 
     return res.status(500).json({
       success: false,
@@ -828,7 +772,7 @@ exports.createStripeCustomer = async (req, res) => {
       stripeCustomerId: customer.id,
     });
   } catch (error) {
-    console.error("Create Customer Error:", error);
+    
 
     res.status(500).json({
       success: false,
@@ -879,7 +823,7 @@ exports.createSetupIntent = async (req, res) => {
       clientSecret: setupIntent.client_secret,
     });
   } catch (error) {
-    console.error("SetupIntent Error:", error);
+    
 
     return res.status(500).json({
       success: false,
@@ -956,7 +900,7 @@ exports.savePaymentMethod = async (req, res) => {
       cardExpYear: shipper.cardExpYear,
     });
   } catch (error) {
-    console.error("[SAVE PAYMENT ERROR]", error);
+    
 
     res.status(500).json({
       success: false,
@@ -979,7 +923,7 @@ exports.getPaymentStatus = async (req, res) => {
       cardBrand: shipper.cardBrand || null,
     });
   } catch (error) {
-    console.error("Payment Status Error:", error);
+    
 
     res.status(500).json({
       success: false,
@@ -1228,7 +1172,7 @@ exports.createSubscription = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("SUBSCRIPTION ERROR:", error);
+    
 
     return res.status(500).json({
       success: false,
@@ -1320,7 +1264,7 @@ exports.cancelSubscription = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("CANCEL SUBSCRIPTION ERROR:", error);
+    
 
     return res.status(500).json({
       success: false,
@@ -1564,7 +1508,7 @@ exports.getSubscriptionPlan = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Subscription Plan Error:", error);
+    
 
     return res.status(500).json({
       success: false,
@@ -1744,7 +1688,7 @@ exports.getShipperSubscriptionStatus = async (req, res) => {
       needsSubscription: !hasAccess,
     });
   } catch (error) {
-    console.error("Get Subscription Status Error:", error);
+    
 
     return res.status(500).json({
       success: false,
@@ -1783,7 +1727,7 @@ exports.getBillingHistory = async (req, res) => {
     try {
       payouts = await stripe.payouts.list({ limit: 20 });
     } catch (err) {
-      console.warn("Payouts not available (Stripe Connect not enabled)");
+      
     }
 
     // ============================
@@ -1902,7 +1846,7 @@ exports.getBillingHistory = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Billing History Error:", error);
+    
 
     return res.status(500).json({
       success: false,

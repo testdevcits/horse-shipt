@@ -90,7 +90,7 @@ exports.getShipperProfile = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("[GET SHIPPER PROFILE ERROR]", error);
+    
 
     res.status(500).json({
       success: false,
@@ -145,7 +145,7 @@ exports.updateProfileImage = async (req, res) => {
       profileImage: shipper.profileImage,
     });
   } catch (error) {
-    console.error("Update Profile Image error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_UPLOAD_PROFILE_IMAGE,
@@ -199,7 +199,7 @@ exports.updateBannerImage = async (req, res) => {
       bannerImage: shipper.bannerImage,
     });
   } catch (error) {
-    console.error("Update Banner Image error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_UPLOAD_BANNER_IMAGE,

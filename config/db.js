@@ -29,7 +29,7 @@ const ensureQuoteIndexes = async (connection) => {
     );
   } catch (error) {
     if (error.codeName !== "NamespaceNotFound") {
-      console.error(`Shipment quote index migration error: ${error.message}`);
+      
     }
   }
 };
@@ -48,7 +48,7 @@ const connectDB = async () => {
     isConnected = true;
     await ensureQuoteIndexes(conn.connection);
   } catch (error) {
-    console.error(`MongoDB Connection Error: ${error.message}`);
+    
     process.exit(1); // Exit process with failure
   }
 };

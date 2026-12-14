@@ -196,7 +196,7 @@ exports.addReview = async (req, res) => {
       data: review,
     });
   } catch (error) {
-    console.error(error);
+    
 
     if (error.code === 11000) {
       return res.status(400).json({
@@ -258,7 +258,7 @@ exports.updateGoogleReviewLink = async (req, res) => {
       data: result.googleReviewLink,
     });
   } catch (error) {
-    console.error(error);
+    
 
     return res.status(500).json({
       success: false,
@@ -288,7 +288,7 @@ exports.getGoogleReviewLink = async (req, res) => {
       googleReviewLink: shipper.googleReviewLink || "",
     });
   } catch (error) {
-    console.error("Get Google Review Link Error:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR,
@@ -628,7 +628,7 @@ exports.getTopRatedShippers = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Error fetching top rated shippers:", error);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR });
   }
 };
@@ -740,7 +740,7 @@ exports.getShipperProfileDetail = async (req, res) => {
       data: response,
     });
   } catch (error) {
-    console.error("Error fetching shipper details:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR,

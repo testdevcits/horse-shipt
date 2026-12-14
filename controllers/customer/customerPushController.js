@@ -13,21 +13,39 @@ webpush.setVapidDetails(
 exports.subscribeToPush = async (req, res) => {
   try {
     const { subscription } = req.body;
-    if (!subscription)
+    const endpoint = subscription?.endpoint;
+    const keys = subscription?.keys;
+    let endpointUrl;
+    try {
+      endpointUrl = new URL(endpoint);
+    } catch (_error) {
+      endpointUrl = null;
+    }
+    if (
+      !endpointUrl ||
+      endpointUrl.protocol !== "https:" ||
+      typeof keys?.p256dh !== "string" ||
+      !keys.p256dh ||
+      typeof keys?.auth !== "string" ||
+      !keys.auth
+    ) {
       return res
         .status(400)
         .json({ success: false, message: apiResponse.SUBSCRIPTION_REQUIRED });
+    }
 
-    let notif = await CustomerNotification.findOne({ user: req.user._id });
-    if (!notif)
-      notif = await CustomerNotification.create({ user: req.user._id });
-
-    notif.subscription = subscription;
-    await notif.save();
+    await CustomerNotification.findOneAndUpdate(
+      { user: req.user._id },
+      {
+        $set: { subscription },
+        $setOnInsert: { user: req.user._id },
+      },
+      { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true }
+    );
 
     res.status(200).json({ success: true, message: apiResponse.SUBSCRIBED_SUCCESSFULLY });
   } catch (err) {
-    console.error("Push subscription error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.FAILED_TO_SUBSCRIBE });
   }
 };
@@ -65,7 +83,7 @@ exports.sendTestNotification = async (req, res) => {
 
     res.status(200).json({ success: true, message: apiResponse.TEST_NOTIFICATION_SENT });
   } catch (err) {
-    console.error("Test notification error:", err);
+    
     res
       .status(500)
       .json({ success: false, message: apiResponse.FAILED_TO_SEND_NOTIFICATION });

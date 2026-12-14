@@ -73,10 +73,7 @@ const hasExistingAccount = async (email) => {
 
 const sendPendingSignupOtp = async (pending) => {
   // Temporary diagnostics shared by signup and resend; no OTP or password.
-  console.info("[SIGNUP OTP] Preparing", {
-    pendingId: String(pending._id),
-    role: pending.role,
-  });
+  
   const otp = generateOtp();
 
   pending.otpHash = await hashOtp(otp);
@@ -86,14 +83,9 @@ const sendPendingSignupOtp = async (pending) => {
   pending.expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
   await pending.save();
-  console.info("[SIGNUP OTP] Saved; requesting mail", {
-    pendingId: String(pending._id),
-    expiresAt: pending.otpExpiresAt,
-  });
+  
   await sendOtpMail(pending.email, otp);
-  console.info("[SIGNUP OTP] Mail step completed", {
-    pendingId: String(pending._id),
-  });
+  
 };
 
 const buildAuthResponse = (user) => {
@@ -105,7 +97,7 @@ const notifyAdminAboutNewUser = async (user, role) => {
   try {
     await sendNewUserSignupAdminNotification({ user, role });
   } catch (error) {
-    console.error("[ADMIN NEW USER MAIL ERROR]", error.message);
+    
   }
 };
 
@@ -237,7 +229,7 @@ exports.signup = async (req, res) => {
       data: buildAuthResponse(user),
     });
   } catch (err) {
-    console.error("[SIGNUP ERROR]", err);
+    
     return res.status(500).json({
       success: false,
       errors: [apiResponse.SERVER_ERROR_2],
@@ -348,7 +340,7 @@ exports.verifySignupOtp = async (req, res) => {
       data: buildAuthResponse(user),
     });
   } catch (err) {
-    console.error("[VERIFY SIGNUP OTP ERROR]", err);
+    
     return res.status(500).json({
       success: false,
       errors: [apiResponse.SERVER_ERROR_2],
@@ -408,7 +400,7 @@ exports.resendSignupOtp = async (req, res) => {
       data: { email, role },
     });
   } catch (err) {
-    console.error("[RESEND SIGNUP OTP ERROR]", err);
+    
     return res.status(500).json({
       success: false,
       errors: [apiResponse.SERVER_ERROR_2],
@@ -506,7 +498,7 @@ exports.login = async (req, res) => {
       data: { ...user.toObject(), token },
     });
   } catch (err) {
-    console.error("[LOGIN ERROR]", err);
+    
     return res.status(500).json({
       success: false,
       errors: [apiResponse.SERVER_ERROR_2],
@@ -658,7 +650,7 @@ exports.firebaseGoogleAuth = async (req, res) => {
       data: buildAuthResponse(user),
     });
   } catch (err) {
-    console.error("[FIREBASE GOOGLE AUTH ERROR]", err);
+    
     return res.status(401).json({
       success: false,
       errors: [err.message || "Firebase authentication failed"],
@@ -689,7 +681,7 @@ exports.logout = async (req, res) => {
 
     res.status(200).json({ success: true, message: apiResponse.LOGGED_OUT_SUCCESSFULLY });
   } catch (err) {
-    console.error("[LOGOUT ERROR]", err);
+    
     res.status(500).json({ success: false, errors: [apiResponse.SERVER_ERROR_2] });
   }
 };
@@ -755,7 +747,7 @@ exports.forgotPassword = async (req, res) => {
       data: { email, role },
     });
   } catch (err) {
-    console.error("[FORGOT PASSWORD ERROR]", err);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_2,
@@ -814,7 +806,7 @@ exports.verifyResetOtp = async (req, res) => {
       data: { email, role },
     });
   } catch (err) {
-    console.error("[VERIFY RESET OTP ERROR]", err);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_2,
@@ -886,7 +878,7 @@ exports.resetPassword = async (req, res) => {
       message: "Password reset successfully",
     });
   } catch (err) {
-    console.error("[RESET PASSWORD ERROR]", err);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_2,

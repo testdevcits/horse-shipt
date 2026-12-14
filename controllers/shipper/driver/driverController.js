@@ -152,7 +152,7 @@ exports.driverLogin = async (req, res) => {
       driver: publicDriver(driver),
     });
   } catch (error) {
-    console.error("[DRIVER LOGIN]", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_LOGIN_DRIVER,
@@ -184,7 +184,7 @@ exports.getDriverAssignedShipments = async (req, res) => {
       shipments,
     });
   } catch (error) {
-    console.error("[GET SHIPMENTS]", error);
+    
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -229,7 +229,7 @@ exports.acceptShipment = async (req, res) => {
       message: apiResponse.SHIPMENT_ACCEPTED_SUCCESSFULLY,
     });
   } catch (error) {
-    console.error("[ACCEPT SHIPMENT]", error);
+    
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -317,7 +317,7 @@ exports.startTrip = async (req, res) => {
       trackingEnabled: true,
     });
   } catch (error) {
-    console.error("[START TRIP ERROR]", error);
+    
 
     return res.status(500).json({
       success: false,
@@ -420,7 +420,7 @@ exports.updateDriverLocation = async (req, res) => {
       tripActive: !!activeShipment,
     });
   } catch (error) {
-    console.error("[LOCATION UPDATE ERROR]", error);
+    
 
     return res.status(500).json({
       success: false,
@@ -542,7 +542,7 @@ exports.completeShipment = async (req, res) => {
     try {
       await ensureDeliveryInvoices({ quote, shipment });
     } catch (invoiceError) {
-      console.error("[DRIVER COMPLETE INVOICE ERROR]", invoiceError.message);
+      
     }
 
     await quote.save();
@@ -557,7 +557,7 @@ exports.completeShipment = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("[COMPLETE SHIPMENT]", error);
+    
     return sendDriverDeliveryError(res, error);
   }
 };
@@ -656,7 +656,7 @@ exports.getDriverDashboard = async (req, res) => {
       allShipments,
     });
   } catch (error) {
-    console.error("[DRIVER DASHBOARD ERROR]", error);
+    
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -702,7 +702,7 @@ exports.getDriverChatShipments = async (req, res) => {
 
     return res.status(200).json({ success: true, chats });
   } catch (error) {
-    console.error("[GET DRIVER CHATS]", error);
+    
     return res.status(500).json({
       success: false,
       message: "Failed to load driver chats",
@@ -753,7 +753,7 @@ exports.getOrCreateDriverChatRoom = async (req, res) => {
       shipment: quote.shipment,
     });
   } catch (error) {
-    console.error("[OPEN DRIVER CHAT]", error);
+    
     return res.status(500).json({
       success: false,
       message: "Failed to open driver chat",
@@ -784,7 +784,7 @@ exports.getDriverRoomMessages = async (req, res) => {
 
     return res.status(200).json({ success: true, messages });
   } catch (error) {
-    console.error("[GET DRIVER CHAT MESSAGES]", error);
+    
     return res.status(500).json({
       success: false,
       message: "Failed to load messages",
@@ -841,7 +841,7 @@ exports.sendDriverRoomMessage = async (req, res) => {
       data: chatMessage,
     });
   } catch (error) {
-    console.error("[SEND DRIVER CHAT MESSAGE]", error);
+    
     return res.status(500).json({
       success: false,
       message: "Failed to send message",
@@ -902,7 +902,7 @@ exports.updateDriverProfileImage = async (req, res) => {
       profileImage: driver.profileImage,
     });
   } catch (error) {
-    console.error("[UPDATE DRIVER IMAGE]", error);
+    
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -930,7 +930,7 @@ exports.deleteDriverProfileImage = async (req, res) => {
       driver: publicDriver(driver),
     });
   } catch (error) {
-    console.error("[DELETE DRIVER IMAGE]", error);
+    
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1023,7 +1023,7 @@ HorseShipt Team
       message: apiResponse.DRIVER_SENT_DELIVERY_OTP,
     });
   } catch (error) {
-    console.error("DRIVER OTP ERROR:", error);
+    
     return sendDriverDeliveryError(res, error);
   }
 };
@@ -1200,7 +1200,7 @@ exports.driverVerifyDeliveryOtp = async (req, res) => {
     try {
       await ensureDeliveryInvoices({ quote, shipment });
     } catch (invoiceError) {
-      console.error("[DRIVER VERIFY INVOICE ERROR]", invoiceError.message);
+      
     }
 
     await quote.save();
@@ -1210,7 +1210,7 @@ exports.driverVerifyDeliveryOtp = async (req, res) => {
       message: apiResponse.DRIVER_VERIFIED_DELIVERY_VEHICLE_FREED,
     });
   } catch (error) {
-    console.error("[DRIVER VERIFY ERROR]:", error);
+    
 
     return sendDriverDeliveryError(res, error);
   }

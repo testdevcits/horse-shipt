@@ -1,5 +1,6 @@
 const { apiResponse } = require("../../responses/api.response");
 const UserNotification = require("../../models/common/UserNotification");
+const mongoose = require("mongoose");
 
 const getRole = (req) => req.user?.role || req.baseUrl?.split("/").pop();
 const normalizeIds = (ids = []) =>
@@ -11,8 +12,14 @@ exports.getMyNotifications = async (req, res) => {
   try {
     const role = getRole(req);
     const user = req.user._id;
-    const page = Math.max(Number(req.query.page) || 1, 1);
-    const limit = Math.min(Number(req.query.limit) || 50, 100);
+    const requestedPage = Number.parseInt(req.query.page, 10);
+    const requestedLimit = Number.parseInt(req.query.limit, 10);
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
+      ? requestedPage
+      : 1;
+    const limit = Number.isSafeInteger(requestedLimit)
+      ? Math.min(Math.max(requestedLimit, 1), 100)
+      : 50;
     const skip = (page - 1) * limit;
 
     const query = { role, user };
@@ -45,7 +52,7 @@ exports.getMyNotifications = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Get notifications error:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_FETCH_NOTIFICATIONS,
@@ -60,7 +67,17 @@ exports.markMyNotificationsRead = async (req, res) => {
     const ids = normalizeIds(req.body?.ids);
     const query = { role, user, read: false };
 
-    if (ids.length) {
+    if (req.body?.ids !== undefined) {
+      if (
+        !Array.isArray(req.body.ids) ||
+        req.body.ids.length === 0 ||
+        ids.length !== req.body.ids.length
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: apiResponse.NOTIFICATION_NOT_FOUND,
+        });
+      }
       query._id = { $in: ids };
     }
 
@@ -71,7 +88,7 @@ exports.markMyNotificationsRead = async (req, res) => {
       message: apiResponse.NOTIFICATIONS_MARKED_AS_READ,
     });
   } catch (error) {
-    console.error("Mark notifications read error:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_UPDATE_NOTIFICATIONS,
@@ -102,7 +119,7 @@ exports.deleteMyNotifications = async (req, res) => {
       data: { deletedCount: result.deletedCount || 0 },
     });
   } catch (error) {
-    console.error("Delete notifications error:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_DELETE_NOTIFICATION,
@@ -115,6 +132,12 @@ exports.deleteMyNotification = async (req, res) => {
     const role = getRole(req);
     const user = req.user._id;
     const { notificationId } = req.params;
+    if (!mongoose.isValidObjectId(notificationId)) {
+      return res.status(400).json({
+        success: false,
+        message: apiResponse.NOTIFICATION_NOT_FOUND,
+      });
+    }
 
     const deleted = await UserNotification.findOneAndDelete({
       _id: notificationId,
@@ -134,7 +157,7 @@ exports.deleteMyNotification = async (req, res) => {
       message: apiResponse.NOTIFICATION_DELETED,
     });
   } catch (error) {
-    console.error("Delete notification error:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_DELETE_NOTIFICATION,

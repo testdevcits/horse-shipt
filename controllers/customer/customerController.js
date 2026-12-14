@@ -5,8 +5,18 @@ const fs = require("fs");
 const path = require("path");
 const sendCustomerPaymentEmail = require("../../utils/customerPaymentEmail");
 const crypto = require("crypto");
+const mongoose = require("mongoose");
 
 const cloudinary = require("cloudinary").v2;
+
+const customerPaymentResponse = (payment) => {
+  if (!payment) return null;
+  const data = payment.toObject ? payment.toObject() : { ...payment };
+  const hasSecretKey = Boolean(data.skLive);
+  delete data.skLive;
+  delete data.otp;
+  return { ...data, hasSecretKey };
+};
 
 // -----------------------------
 // Cloudinary Configuration
@@ -69,13 +79,16 @@ exports.updateCustomerDetails = async (req, res) => {
 
     await customer.save();
 
+    const customerData = customer.toObject();
+    delete customerData.password;
+
     res.status(200).json({
       success: true,
       message: apiResponse.PROFILE_DETAILS_UPDATED_SUCCESSFULLY,
-      data: customer,
+      data: customerData,
     });
   } catch (error) {
-    console.error("Update Customer Details Error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_UPDATE_PROFILE_DETAILS,
@@ -98,9 +111,13 @@ exports.addOrUpdatePayment = async (req, res) => {
 
     // Update existing payment
     if (paymentId) {
+      if (!mongoose.isValidObjectId(paymentId)) {
+        return res.status(400).json({ success: false, message: apiResponse.PAYMENT_NOT_FOUND });
+      }
       const existingPayment = await CustomerPayment.findOne({
         _id: paymentId,
         userId,
+        softDeleted: { $ne: true },
       });
 
       if (!existingPayment) {
@@ -117,18 +134,21 @@ exports.addOrUpdatePayment = async (req, res) => {
 
       return res.status(200).json({
         success: true,
-        data: existingPayment,
+        data: customerPaymentResponse(existingPayment),
         message: apiResponse.PAYMENT_UPDATED_SUCCESSFULLY,
       });
     }
 
     // Create new payment if not exists
-    const existingPayment = await CustomerPayment.findOne({ userId });
+    const existingPayment = await CustomerPayment.findOne({
+      userId,
+      softDeleted: { $ne: true },
+    });
     if (existingPayment) {
       return res.status(400).json({
         success: false,
         message: apiResponse.PAYMENT_ALREADY_EXISTS_USE_OTP_TO_UPDATE,
-        data: existingPayment,
+        data: customerPaymentResponse(existingPayment),
       });
     }
 
@@ -143,11 +163,11 @@ exports.addOrUpdatePayment = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      data: payment,
+      data: customerPaymentResponse(payment),
       message: apiResponse.PAYMENT_SETUP_CREATED_SUCCESSFULLY,
     });
   } catch (err) {
-    console.error("[CUSTOMER ADD/UPDATE PAYMENT] Error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };
@@ -155,7 +175,10 @@ exports.addOrUpdatePayment = async (req, res) => {
 // ---------------- Get Payment Setup for Logged-in Customer ----------------
 exports.getPaymentByUser = async (req, res) => {
   try {
-    const payment = await CustomerPayment.findOne({ userId: req.user._id });
+    const payment = await CustomerPayment.findOne({
+      userId: req.user._id,
+      softDeleted: { $ne: true },
+    });
     if (!payment) {
       return res.status(200).json({
         success: true,
@@ -163,9 +186,9 @@ exports.getPaymentByUser = async (req, res) => {
         message: apiResponse.NO_PAYMENT_SETUP_FOUND,
       });
     }
-    res.status(200).json({ success: true, data: payment });
+    res.status(200).json({ success: true, data: customerPaymentResponse(payment) });
   } catch (err) {
-    console.error("[GET PAYMENT BY USER] Error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };
@@ -173,18 +196,22 @@ exports.getPaymentByUser = async (req, res) => {
 // ---------------- Get Payment by ID ----------------
 exports.getPaymentById = async (req, res) => {
   try {
-    const payment = await CustomerPayment.findById(req.params.id).populate(
-      "userId",
-      "name email"
-    );
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: apiResponse.PAYMENT_NOT_FOUND });
+    }
+    const payment = await CustomerPayment.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+      softDeleted: { $ne: true },
+    });
     if (!payment) {
       return res
         .status(404)
         .json({ success: false, message: apiResponse.PAYMENT_NOT_FOUND });
     }
-    res.status(200).json({ success: true, data: payment });
+    res.status(200).json({ success: true, data: customerPaymentResponse(payment) });
   } catch (err) {
-    console.error("[GET PAYMENT BY ID] Error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };
@@ -198,7 +225,7 @@ exports.getAllPayments = async (req, res) => {
     );
     res.status(200).json({ success: true, data: payments });
   } catch (err) {
-    console.error("[GET ALL PAYMENTS] Error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };
@@ -206,7 +233,14 @@ exports.getAllPayments = async (req, res) => {
 // ---------------- Activate / Deactivate Payment ----------------
 exports.togglePaymentStatus = async (req, res) => {
   try {
-    const payment = await CustomerPayment.findById(req.params.id);
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: apiResponse.PAYMENT_NOT_FOUND });
+    }
+    const payment = await CustomerPayment.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+      softDeleted: { $ne: true },
+    });
     if (!payment) {
       return res
         .status(404)
@@ -216,13 +250,13 @@ exports.togglePaymentStatus = async (req, res) => {
     await payment.save();
     res.status(200).json({
       success: true,
-      data: payment,
+      data: customerPaymentResponse(payment),
       message: `Payment has been ${
         payment.active ? "activated" : "deactivated"
       }`,
     });
   } catch (err) {
-    console.error("[TOGGLE PAYMENT STATUS] Error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };
@@ -241,9 +275,12 @@ exports.requestOtp = async (req, res) => {
     }
 
     // Generate 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = crypto.randomInt(100000, 1000000).toString();
 
-    let payment = await CustomerPayment.findOne({ userId });
+    let payment = await CustomerPayment.findOne({
+      userId,
+      softDeleted: { $ne: true },
+    });
 
     if (!payment) {
       // Create new payment object
@@ -278,7 +315,7 @@ exports.requestOtp = async (req, res) => {
       paymentId: payment._id, // send paymentId so frontend can verify OTP
     });
   } catch (err) {
-    console.error("[REQUEST OTP] Error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.FAILED_TO_SEND_OTP });
   }
 };
@@ -295,12 +332,19 @@ exports.verifyOtp = async (req, res) => {
         message: apiResponse.PAYMENT_ID_PK_LIVE_SK_LIVE_AND_OTP_ARE_REQUIRED,
       });
     }
+    if (!mongoose.isValidObjectId(paymentId)) {
+      return res.status(400).json({ success: false, message: apiResponse.PAYMENT_NOT_FOUND });
+    }
 
     // Trim OTP in case user adds spaces
     const trimmedOtp = otp.toString().trim();
 
     // Find payment by ID and userId
-    const payment = await CustomerPayment.findOne({ _id: paymentId, userId });
+    const payment = await CustomerPayment.findOne({
+      _id: paymentId,
+      userId,
+      softDeleted: { $ne: true },
+    });
 
     if (!payment) {
       return res
@@ -328,11 +372,11 @@ exports.verifyOtp = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      data: payment,
+      data: customerPaymentResponse(payment),
       message: apiResponse.PAYMENT_SAVED_SUCCESSFULLY_VIA_OTP,
     });
   } catch (err) {
-    console.error("[VERIFY OTP] Error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.FAILED_TO_VERIFY_OTP });
   }
 };
@@ -374,7 +418,7 @@ exports.updateCustomerProfileImage = async (req, res) => {
       profileImage: customer.profileImage,
     });
   } catch (error) {
-    console.error("Update Customer Profile Image error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_UPLOAD_PROFILE_IMAGE,
@@ -440,7 +484,7 @@ exports.getCustomerProfile = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Get Customer Profile error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_FETCH_CUSTOMER_PROFILE,

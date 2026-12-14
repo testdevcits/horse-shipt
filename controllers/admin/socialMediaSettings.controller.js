@@ -82,7 +82,7 @@ exports.getSocialMediaSettings = async (_req, res) => {
       settings || emptySettings()
     );
   } catch (error) {
-    console.error("Get social media settings error:", error);
+    
     return errorResponse(res, 500, apiResponse.FAILED_TO_FETCH_SOCIAL_MEDIA_SETTINGS);
   }
 };
@@ -117,7 +117,7 @@ exports.createSocialMediaSettings = async (req, res) => {
       settings
     );
   } catch (error) {
-    console.error("Create social media settings error:", error);
+    
     return errorResponse(res, 500, apiResponse.FAILED_TO_SAVE_SOCIAL_MEDIA_SETTINGS);
   }
 };
@@ -147,7 +147,7 @@ exports.updateSocialMediaSettings = async (req, res) => {
       settings
     );
   } catch (error) {
-    console.error("Update social media settings error:", error);
+    
     return errorResponse(res, 500, apiResponse.FAILED_TO_SAVE_SOCIAL_MEDIA_SETTINGS);
   }
 };
@@ -173,7 +173,7 @@ exports.deleteSocialMediaSetting = async (req, res) => {
       settings
     );
   } catch (error) {
-    console.error("Delete social media setting error:", error);
+    
     return errorResponse(res, 500, apiResponse.FAILED_TO_DELETE_SOCIAL_MEDIA_SETTING);
   }
 };

@@ -35,7 +35,7 @@ exports.getCurrentLocation = async (req, res) => {
       data: shipper.currentLocation,
     });
   } catch (error) {
-    console.error("Get Shipper Location Error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_FETCH_CURRENT_LOCATION,
@@ -91,7 +91,7 @@ exports.updateCurrentLocation = async (req, res) => {
       data: shipper.currentLocation,
     });
   } catch (error) {
-    console.error("Update Shipper Location Error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_UPDATE_LOCATION,

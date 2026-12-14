@@ -11,6 +11,7 @@ const cloudinary = require("../../utils/cloudinary");
 const sendEmail = require("../../utils/sendShipmentInviteEmail");
 const webpush = require("web-push");
 const mongoose = require("mongoose");
+const fs = require("fs");
 const crypto = require("crypto");
 const sharp = require("sharp");
 const { sendAdminNotification } = require("../../utils/adminNotifications");
@@ -49,7 +50,7 @@ const uploadToCloudinary = async (file, type = "photo") => {
 
     return { url: result.secure_url, public_id: result.public_id };
   } catch (err) {
-    console.error("[UPLOAD ERROR]", err);
+    
     return { url: null, public_id: null };
   }
 };
@@ -60,7 +61,7 @@ const deleteFromCloudinary = async (public_id) => {
   try {
     await cloudinary.uploader.destroy(public_id, { resource_type: "auto" });
   } catch (err) {
-    console.error("[DELETE ERROR]", err);
+    
   }
 };
 
@@ -74,6 +75,14 @@ const getFileSizeBytes = (file) => {
   if (file.buffer) return file.buffer.length;
   if (file.size) return file.size;
   return 0;
+};
+
+const cleanupUploadedFiles = async (files = []) => {
+  await Promise.all(
+    files.map((file) =>
+      file.path ? fs.promises.unlink(file.path).catch(() => {}) : Promise.resolve()
+    )
+  );
 };
 
 const normalizeMediaRef = (value) => {
@@ -111,7 +120,7 @@ const processImage = async (file) => {
       .jpeg({ quality: 70 })
       .toBuffer();
   } catch (err) {
-    console.error("Image processing error:", err);
+    
     return file.buffer;
   }
 };
@@ -248,7 +257,10 @@ exports.fetchShipmentById = async (shipmentId, userId) => {
 exports.createShipment = async (req, res) => {
   try {
     const customerId = req.user._id;
-    const numberOfHorses = parseInt(req.body.numberOfHorses || "0", 10);
+    const rawNumberOfHorses = String(req.body.numberOfHorses || "").trim();
+    const numberOfHorses = /^\d+$/.test(rawNumberOfHorses)
+      ? Number(rawNumberOfHorses)
+      : NaN;
 
     if (isNaN(numberOfHorses) || numberOfHorses < 1) {
       return res
@@ -263,11 +275,25 @@ exports.createShipment = async (req, res) => {
     });
 
     // ===== HORSE DATA =====
-    let horseData = req.body.horses
-      ? Array.isArray(req.body.horses)
-        ? req.body.horses
-        : JSON.parse(req.body.horses)
-      : [];
+    let horseData = [];
+    try {
+      horseData = req.body.horses
+        ? Array.isArray(req.body.horses)
+          ? req.body.horses
+          : JSON.parse(req.body.horses)
+        : [];
+    } catch (_error) {
+      return res.status(400).json({
+        success: false,
+        message: "Horse details must contain valid JSON",
+      });
+    }
+    if (!Array.isArray(horseData)) {
+      return res.status(400).json({
+        success: false,
+        message: "Horse details must be an array",
+      });
+    }
 
     const horses = [];
 
@@ -297,7 +323,9 @@ exports.createShipment = async (req, res) => {
         const file = fileMap[key];
 
         if (getFileSizeBytes(file) > MAX_FILE_SIZE) {
-          throw new Error(`${field} too large (Max 5MB)`);
+          const error = new Error(`${field} too large (Max 5MB)`);
+          error.status = 400;
+          throw error;
         }
 
         if (!file.buffer && file.path) {
@@ -429,6 +457,12 @@ exports.createShipment = async (req, res) => {
       },
     });
 
+    if (!shipment.shipmentCode) {
+      const year = new Date().getFullYear();
+      const shortId = shipment._id.toString().slice(-6).toUpperCase();
+      shipment.shipmentCode = `HS-SHIP-${year}-${shortId}`;
+    }
+
     await shipment.save();
 
     // Create targeted quote invitations for selected favorite shippers.
@@ -443,14 +477,6 @@ exports.createShipment = async (req, res) => {
         deliveryLocation: shipment.deliveryLocation,
         deliveryCoords: shipment.deliveryCoords,
       })), { ordered: false });
-    }
-
-    // ===== GENERATE CODE =====
-    if (!shipment.shipmentCode) {
-      const year = new Date().getFullYear();
-      const shortId = shipment._id.toString().slice(-6).toUpperCase();
-      shipment.shipmentCode = `HS-SHIP-${year}-${shortId}`;
-      await shipment.save();
     }
 
     sendAdminNotification({
@@ -468,7 +494,7 @@ exports.createShipment = async (req, res) => {
         deliveryLocation: shipment.deliveryLocation,
       },
     }).catch((error) =>
-      console.error("[ADMIN NOTIFICATION] shipment_created failed:", error.message)
+      undefined
     );
 
     return res.status(201).json({
@@ -476,12 +502,16 @@ exports.createShipment = async (req, res) => {
       shipment,
     });
   } catch (err) {
-    console.error("[CREATE SHIPMENT ERROR]", err);
+    if (err.status) {
+      return res.status(err.status).json({ success: false, message: err.message });
+    }
 
     return res.status(500).json({
       success: false,
       message: err.message || "Server Error",
     });
+  } finally {
+    await cleanupUploadedFiles(req.files);
   }
 };
 
@@ -533,7 +563,7 @@ exports.getUpcomingShipmentsByCustomer = async (req, res) => {
     res.status(200).json({ success: true, shipments: normalizedShipments });
   } catch (err) {
     if (err.status) return res.status(err.status).json({ success: false, message: err.message });
-    console.error("[GET SHIPMENTS ERROR]", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };
@@ -566,7 +596,7 @@ exports.getShipmentById = async (req, res) => {
       shipment: normalizeCustomerShipmentStatus({ shipment, acceptedQuote }),
     });
   } catch (err) {
-    console.error("[GET SHIPMENT BY ID ERROR]", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };
@@ -653,7 +683,7 @@ exports.getCompletedShipmentsByCustomer = async (req, res) => {
       shipments: finalShipments,
     });
   } catch (err) {
-    console.error("[GET SHIPMENTS ERROR]", err);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_2,
@@ -663,11 +693,10 @@ exports.getCompletedShipmentsByCustomer = async (req, res) => {
 
 exports.updateShipmentByCustomer = async (req, res) => {
   try {
-
     const shipmentId = req.params.shipmentId;
     const customerId = req.user?._id;
 
-    if (!shipmentId || !customerId) {
+    if (!mongoose.isValidObjectId(shipmentId) || !customerId) {
       return res.status(400).json({
         success: false,
         message: apiResponse.INVALID_REQUEST,
@@ -725,6 +754,12 @@ exports.updateShipmentByCustomer = async (req, res) => {
           message: apiResponse.INVALID_HORSES_DATA,
         });
       }
+      if (!Array.isArray(lockedHorseData)) {
+        return res.status(400).json({
+          success: false,
+          message: apiResponse.INVALID_HORSES_DATA,
+        });
+      }
 
       const updatedHorses = [];
 
@@ -758,7 +793,9 @@ exports.updateShipmentByCustomer = async (req, res) => {
           const file = fileMap[key];
 
           if (getFileSizeBytes(file) > MAX_FILE_SIZE) {
-            throw new Error(`${field} too large`);
+            const error = new Error(`${field} too large (Max 5MB)`);
+            error.status = 400;
+            throw error;
           }
 
           if (!file.buffer && file.path) {
@@ -874,6 +911,12 @@ exports.updateShipmentByCustomer = async (req, res) => {
         message: apiResponse.INVALID_HORSES_DATA,
       });
     }
+    if (!Array.isArray(horseData)) {
+      return res.status(400).json({
+        success: false,
+        message: apiResponse.INVALID_HORSES_DATA,
+      });
+    }
 
     const updatedHorses = [];
 
@@ -908,7 +951,9 @@ exports.updateShipmentByCustomer = async (req, res) => {
         const file = fileMap[key];
 
         if (getFileSizeBytes(file) > MAX_FILE_SIZE) {
-          throw new Error(`${field} too large`);
+          const error = new Error(`${field} too large (Max 5MB)`);
+          error.status = 400;
+          throw error;
         }
 
         if (!file.buffer && file.path) {
@@ -957,13 +1002,16 @@ exports.updateShipmentByCustomer = async (req, res) => {
       shipment,
     });
   } catch (err) {
-    console.error("[UPDATE SHIPMENT ERROR FULL]", err);
-    console.error("STACK:", err.stack);
+    if (err.status) {
+      return res.status(err.status).json({ success: false, message: err.message });
+    }
 
     return res.status(500).json({
       success: false,
       message: err.message || "Server Error",
     });
+  } finally {
+    await cleanupUploadedFiles(req.files);
   }
 };
 
@@ -974,6 +1022,13 @@ exports.updateShipmentMetadataByCustomer = async (req, res) => {
   try {
     const shipmentId = req.params.shipmentId;
     const customerId = req.user?._id;
+
+    if (!mongoose.isValidObjectId(shipmentId) || !customerId) {
+      return res.status(400).json({
+        success: false,
+        message: apiResponse.INVALID_REQUEST,
+      });
+    }
 
     const shipment = await CustomerShipment.findOne({
       _id: shipmentId,
@@ -1052,6 +1107,12 @@ exports.updateShipmentMetadataByCustomer = async (req, res) => {
         message: apiResponse.INVALID_HORSES_DATA,
       });
     }
+    if (!Array.isArray(horseData)) {
+      return res.status(400).json({
+        success: false,
+        message: apiResponse.INVALID_HORSES_DATA,
+      });
+    }
 
     if (req.body.additionalInfo !== undefined) {
       const nextAdditionalInfo = String(req.body.additionalInfo || "").trim();
@@ -1093,7 +1154,9 @@ exports.updateShipmentMetadataByCustomer = async (req, res) => {
 
         const file = fileMap[key];
         if (getFileSizeBytes(file) > MAX_FILE_SIZE) {
-          throw new Error(`${field} too large (Max 5MB)`);
+          const error = new Error(`${field} too large (Max 5MB)`);
+          error.status = 400;
+          throw error;
         }
 
         if (!file.buffer && file.path) {
@@ -1128,18 +1191,32 @@ exports.updateShipmentMetadataByCustomer = async (req, res) => {
       shipment,
     });
   } catch (err) {
-    console.error("[UPDATE SHIPMENT METADATA ERROR]", err);
+    if (err.status) {
+      return res.status(err.status).json({ success: false, message: err.message });
+    }
     return res.status(500).json({
       success: false,
       message: err.message || "Server Error",
     });
+  } finally {
+    await cleanupUploadedFiles(req.files);
   }
 };
 // GET /api/shipments/:id
 
 exports.getSingleShipmentForMap = async (req, res) => {
   try {
-    const shipment = await CustomerShipment.findById(req.params.id)
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: apiResponse.INVALID_SHIPMENT_ID,
+      });
+    }
+
+    const shipment = await CustomerShipment.findOne({
+      _id: req.params.id,
+      customer: req.user._id,
+    })
       .select("_id shipmentCode pickupCoords deliveryCoords status")
       .lean();
 
@@ -1210,7 +1287,7 @@ const encryptEmail = (email) => {
 
     return finalData;
   } catch (err) {
-    console.error("Encryption error:", err.message);
+    
     throw err;
   }
 };
@@ -1300,7 +1377,7 @@ const sendRecipientInviteEmail = async ({
       html,
     });
   } catch (err) {
-    console.error("Email send error:", err.message);
+    
   }
 };
 
@@ -1339,7 +1416,10 @@ exports.publishShipment = async (req, res) => {
     ) {
       const recipientEmails = [...new Set(shipment.recipientEmail.split(",").map((email) => email.trim().toLowerCase()).filter(Boolean))];
       if (!recipientEmails.length || recipientEmails.some((email) => !/^\S+@\S+\.\S+$/.test(email))) {
-        throw new Error("Invalid recipient email");
+        return res.status(400).json({
+          success: false,
+          message: "Invalid recipient email",
+        });
       }
 
       // generate unique invite token
@@ -1377,7 +1457,7 @@ exports.publishShipment = async (req, res) => {
       shipment,
     });
   } catch (err) {
-    console.error("[PUBLISH SHIPMENT ERROR]", err);
+    
     res.status(500).json({
       message: err.message || "Server error",
     });
@@ -1399,23 +1479,20 @@ exports.deleteShipment = async (req, res) => {
         .json({ success: false, message: apiResponse.SHIPMENT_NOT_FOUND });
 
     if (shipment.publish) {
-      console.warn("[DELETE SHIPMENT] Cannot delete published shipment");
+      
       return res.status(400).json({
         success: false,
         message: apiResponse.PUBLISHED_SHIPMENT_CANNOT_BE_DELETED,
       });
     }
 
-    // Delete horse files
-    for (const h of shipment.horses) {
-      if (h.photo?.public_id) await deleteFromCloudinary(h.photo.public_id);
-      if (h.documents?.coggins?.public_id)
-        await deleteFromCloudinary(h.documents.coggins.public_id);
-      if (h.documents?.healthCertificate?.public_id)
-        await deleteFromCloudinary(h.documents.healthCertificate.public_id);
-      if (h.documents?.other?.public_id)
-        await deleteFromCloudinary(h.documents.other.public_id);
-    }
+    const mediaIds = shipment.horses.flatMap((horse) => [
+      horse.photo?.public_id,
+      horse.documents?.coggins?.public_id,
+      horse.documents?.healthCertificate?.public_id,
+      horse.documents?.other?.public_id,
+    ]).filter(Boolean);
+    await Promise.all(mediaIds.map(deleteFromCloudinary));
 
     await shipment.deleteOne();
 
@@ -1423,7 +1500,7 @@ exports.deleteShipment = async (req, res) => {
       .status(200)
       .json({ success: true, message: apiResponse.SHIPMENT_DELETED_SUCCESSFULLY });
   } catch (err) {
-    console.error("[DELETE SHIPMENT ERROR]", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };
@@ -1433,26 +1510,66 @@ exports.deleteShipment = async (req, res) => {
 // ============================================================
 exports.updateShipmentLocation = async (req, res) => {
   try {
-    const shipment = await exports.fetchShipmentById(
-      req.params.shipmentId,
-      req.user._id
-    );
-    if (!shipment)
+    const { latitude, longitude } = req.body;
+    if (
+      latitude === undefined ||
+      latitude === null ||
+      String(latitude).trim() === "" ||
+      longitude === undefined ||
+      longitude === null ||
+      String(longitude).trim() === ""
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid latitude and longitude are required",
+      });
+    }
+    const parsedLatitude = Number(latitude);
+    const parsedLongitude = Number(longitude);
+    if (
+      !Number.isFinite(parsedLatitude) ||
+      parsedLatitude < -90 ||
+      parsedLatitude > 90 ||
+      !Number.isFinite(parsedLongitude) ||
+      parsedLongitude < -180 ||
+      parsedLongitude > 180
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid latitude and longitude are required",
+      });
+    }
+    if (!mongoose.isValidObjectId(req.params.shipmentId)) {
+      return res.status(400).json({
+        success: false,
+        message: apiResponse.INVALID_SHIPMENT_ID,
+      });
+    }
+
+    const newLocation = {
+      latitude: parsedLatitude,
+      longitude: parsedLongitude,
+      updatedAt: new Date(),
+    };
+    const shipment = await CustomerShipment.findOneAndUpdate(
+      { _id: req.params.shipmentId, customer: req.user._id },
+      {
+        $set: { currentLocation: newLocation },
+        $push: { locationHistory: newLocation },
+      },
+      { new: true, runValidators: true }
+    ).select("currentLocation");
+
+    if (!shipment) {
       return res
         .status(404)
         .json({ success: false, message: apiResponse.SHIPMENT_NOT_FOUND });
-
-    const { latitude, longitude } = req.body;
-    const newLocation = { latitude, longitude, updatedAt: new Date() };
-
-    shipment.currentLocation = newLocation;
-    shipment.locationHistory.push(newLocation);
-    await shipment.save();
+    }
     res
       .status(200)
       .json({ success: true, currentLocation: shipment.currentLocation });
   } catch (err) {
-    console.error("[UPDATE LOCATION ERROR]", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };
@@ -1478,7 +1595,7 @@ exports.notifyShipmentAccepted = async (shipmentId, shipperName) => {
 
     await webpush.sendNotification(notif.subscription, payload);
   } catch (err) {
-    console.error("[NOTIFY ACCEPTED ERROR]", err);
+    
   }
 };
 
@@ -1496,7 +1613,7 @@ exports.getAvailableShipments = async (req, res) => {
       .sort({ publishedAt: -1 });
     res.status(200).json({ success: true, shipments });
   } catch (err) {
-    console.error("[AVAILABLE SHIPMENTS ERROR]", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR });
   }
 };

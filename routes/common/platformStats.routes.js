@@ -20,7 +20,7 @@ router.get("/", async (_req, res) => {
       },
     });
   } catch (error) {
-    console.error("Platform stats fetch error:", error);
+    
     return res.status(500).json({
       success: false,
       message: "Failed to fetch platform stats",

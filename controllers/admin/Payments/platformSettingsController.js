@@ -31,7 +31,7 @@ const updatePlatformSettings = async (req, res) => {
       data: settings,
     });
   } catch (error) {
-    console.error(error);
+    
     return res.status(500).json({ message: apiResponse.SERVER_ERROR });
   }
 };
@@ -58,7 +58,7 @@ const getPlatformSettings = async (req, res) => {
       data: settings,
     });
   } catch (error) {
-    console.error(error);
+    
     return res.status(500).json({ message: apiResponse.SERVER_ERROR });
   }
 };

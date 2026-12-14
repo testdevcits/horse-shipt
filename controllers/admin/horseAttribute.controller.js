@@ -123,7 +123,7 @@ const makeAttributeController = ({ Model, singular, defaultItems, otherNames = [
         data: item,
       });
     } catch (error) {
-      console.error(error);
+      
       return res.status(500).json({ message: apiResponse.SERVER_ERROR });
     }
   };
@@ -168,7 +168,7 @@ const makeAttributeController = ({ Model, singular, defaultItems, otherNames = [
         data: items,
       });
     } catch (error) {
-      console.error(error);
+      
       return res.status(500).json({ message: apiResponse.SERVER_ERROR });
     }
   };
@@ -185,7 +185,7 @@ const makeAttributeController = ({ Model, singular, defaultItems, otherNames = [
         data: items,
       });
     } catch (error) {
-      console.error(error);
+      
       return res.status(500).json({ message: apiResponse.SERVER_ERROR });
     }
   };
@@ -224,7 +224,7 @@ const makeAttributeController = ({ Model, singular, defaultItems, otherNames = [
         data: item,
       });
     } catch (error) {
-      console.error(error);
+      
       return res.status(500).json({ message: apiResponse.SERVER_ERROR });
     }
   };
@@ -244,7 +244,7 @@ const makeAttributeController = ({ Model, singular, defaultItems, otherNames = [
         message: `${singular} deleted successfully`,
       });
     } catch (error) {
-      console.error(error);
+      
       return res.status(500).json({ message: apiResponse.SERVER_ERROR });
     }
   };
@@ -273,7 +273,7 @@ const makeAttributeController = ({ Model, singular, defaultItems, otherNames = [
         data: item,
       });
     } catch (error) {
-      console.error(error);
+      
       return res.status(500).json({ message: apiResponse.SERVER_ERROR });
     }
   };

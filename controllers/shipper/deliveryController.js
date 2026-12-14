@@ -78,7 +78,7 @@ HorseShipt Team
       message: apiResponse.DELIVERY_OTP_SENT,
     });
   } catch (error) {
-    console.error("MARK DELIVERY ERROR:", error);
+    
     res.status(500).json({
       success: false,
       error: error.message,
@@ -244,7 +244,7 @@ exports.verifyDeliveryOtp = async (req, res) => {
     try {
       await ensureDeliveryInvoices({ quote, shipment });
     } catch (invoiceError) {
-      console.error("[DELIVERY INVOICE ERROR]", invoiceError.message);
+      
     }
 
     await quote.save();
@@ -257,14 +257,14 @@ exports.verifyDeliveryOtp = async (req, res) => {
       data: { shipmentId: shipment._id, shipmentCode: shipment.shipmentCode,
         customerId: shipment.customer, shipperId: shipment.shipper, quoteId: quote._id,
         deliveredAt: shipment.deliveredAt },
-    }).catch(error => console.error("[ADMIN DELIVERY NOTIFICATION]", error.message));
+    }).catch(error => undefined);
 
     return res.json({
       success: true,
       message: apiResponse.DELIVERY_COMPLETED_PAYOUT_HANDLED_SEPARATELY,
     });
   } catch (error) {
-    console.error("[VERIFY DELIVERY ERROR]:", error);
+    
 
     return res.status(500).json({
       success: false,
@@ -296,7 +296,7 @@ exports.getShipmentDeliveryStatus = async (req, res) => {
       deliveredAt: shipment.deliveredAt,
     });
   } catch (error) {
-    console.error("DELIVERY STATUS ERROR:", error);
+    
 
     res.status(500).json({
       success: false,
@@ -344,7 +344,7 @@ exports.shipperPayout = async (req, res) => {
       amount: totalPayout,
     });
   } catch (error) {
-    console.error("Shipper Payout Error:", error);
+    
     res.status(500).json({ success: false, error: error.message });
   }
 };
@@ -455,7 +455,7 @@ exports.getShipperStripePayoutHistory = async (req, res) => {
       transactions: payoutHistory,
     });
   } catch (error) {
-    console.error("PAYOUT HISTORY ERROR:", error);
+    
 
     res.status(500).json({
       success: false,

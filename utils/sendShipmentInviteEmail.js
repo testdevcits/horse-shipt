@@ -27,7 +27,7 @@ const sendEmail = async ({ to, subject, html }) => {
     });
     return true;
   } catch (err) {
-    console.error("Email error:", err);
+    
     return false;
   }
 };

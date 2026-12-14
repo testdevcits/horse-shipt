@@ -26,7 +26,7 @@ const notifyShipper = async ({
     if (notify.email) await sendShipperEmail(shipperId, emailSubject, emailContent);
     if (notify.sms) await sendShipperSms(shipperId, smsContent);
   } catch (err) {
-    console.error("Error in notifyShipper:", err);
+    
   }
 };
 

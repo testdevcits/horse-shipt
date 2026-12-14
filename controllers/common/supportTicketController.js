@@ -1,5 +1,6 @@
 const SupportTicket = require("../../models/common/SupportTicket");
 const { sendAdminNotification } = require("../../utils/adminNotifications");
+const mongoose = require("mongoose");
 
 const ROLE_MODEL = {
   customer: "Customer",
@@ -87,6 +88,12 @@ exports.createSupportTicket = (role) => async (req, res) => {
         message: "Subject and message are required",
       });
     }
+    if (subject.length > 140 || category.length > 60 || message.length > 3000) {
+      return res.status(400).json({
+        success: false,
+        message: "Subject, category, or message exceeds the allowed length",
+      });
+    }
 
     const requester = getRequester(req, role);
     const ticket = await SupportTicket.create({
@@ -123,7 +130,7 @@ exports.createSupportTicket = (role) => async (req, res) => {
         priority,
       },
     }).catch((error) => {
-      console.error("[SUPPORT TICKET ADMIN NOTIFICATION ERROR]", error);
+      
     });
 
     return res.status(201).json({
@@ -141,9 +148,18 @@ exports.createSupportTicket = (role) => async (req, res) => {
 
 exports.addSupportMessage = (role) => async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.ticketId)) {
+      return res.status(400).json({ success: false, message: "Invalid support ticket ID" });
+    }
     const message = cleanText(req.body.message);
     if (!message) {
       return res.status(400).json({ success: false, message: "Message is required" });
+    }
+    if (message.length > 3000) {
+      return res.status(400).json({
+        success: false,
+        message: "Message must be 3000 characters or fewer",
+      });
     }
 
     const ticket = await SupportTicket.findOne({

@@ -28,7 +28,7 @@ const sendEmail = async (options) => {
     });
     return info;
   } catch (err) {
-    console.error("[ERROR] sendEmail failed:", err.message);
+    
   }
 };
 

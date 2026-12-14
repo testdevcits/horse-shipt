@@ -16,7 +16,7 @@ router.post(
     try {
       await shipperAuth(req, res, next);
     } catch (err) {
-      console.error("Shipper ask route error:", err);
+      
       res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR });
     }
   },
@@ -32,7 +32,7 @@ router.post(
     try {
       await customerAuth(req, res, next);
     } catch (err) {
-      console.error("Customer answer route error:", err);
+      
       res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR });
     }
   },
@@ -85,7 +85,7 @@ const allowCustomerOrShipper = async (req, res, next) => {
       message: apiResponse.USER_NOT_FOUND_OR_INACTIVE,
     });
   } catch (err) {
-    console.error("allowCustomerOrShipper error:", err);
+    
     return res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR });
   }
 };
@@ -127,7 +127,7 @@ async function shipperAuth(req, res, next) {
     req.user = user;
     next();
   } catch (err) {
-    console.error("shipperAuth error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR });
   }
 }
@@ -155,7 +155,7 @@ async function customerAuth(req, res, next) {
     req.user = user;
     next();
   } catch (err) {
-    console.error("customerAuth error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR });
   }
 }

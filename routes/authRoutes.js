@@ -81,7 +81,7 @@ router.get("/google/callback", (req, res, next) => {
   passport.authenticate("google", (err, user, info) => {
     try {
       if (err) {
-        console.error("OAuth Error:", err);
+        
         return redirectOAuthError(res, err.message);
       }
 
@@ -106,7 +106,7 @@ router.get("/google/callback", (req, res, next) => {
 
       return res.redirect(user.redirectUrl);
     } catch (error) {
-      console.error("OAuth Callback Error:", error);
+      
       return redirectOAuthError(res, "Something went wrong");
     }
   })(req, res, next);

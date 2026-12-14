@@ -65,7 +65,7 @@ exports.generateContract = async (req, res) => {
 
     res.status(201).json({ success: true, data: contract });
   } catch (err) {
-    console.error("Generate Contract Error:", err);
+    
     res
       .status(500)
       .json({
@@ -120,7 +120,7 @@ exports.customerSignContract = async (req, res) => {
 
     res.status(200).json({ success: true, data: contract });
   } catch (err) {
-    console.error("Customer Sign Error:", err);
+    
     res
       .status(500)
       .json({
@@ -202,7 +202,7 @@ exports.finalizeContract = async (req, res) => {
 
     res.status(200).json({ success: true, data: contract });
   } catch (err) {
-    console.error("Finalize Contract Error:", err);
+    
     res
       .status(500)
       .json({

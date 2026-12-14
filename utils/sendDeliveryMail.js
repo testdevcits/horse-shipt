@@ -25,7 +25,7 @@ const sendDeliveryMail = async (to, subject, message) => {
 
     await transporter.sendMail(mailOptions);
   } catch (error) {
-    console.error("Delivery Mail Error:", error);
+    
   }
 };
 

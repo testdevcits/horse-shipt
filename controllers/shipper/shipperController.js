@@ -123,7 +123,7 @@ exports.updateProfile = async (req, res) => {
       message: apiResponse.SHIPPER_PROFILE_UPDATED_SUCCESSFULLY,
     });
   } catch (err) {
-    console.error("[SHIPPER PROFILE UPDATE ERROR]:", err);
+    
 
     return res.status(500).json({
       success: false,
@@ -141,7 +141,7 @@ exports.getAssignedShipments = async (req, res) => {
     });
     res.status(200).json({ success: true, shipments });
   } catch (err) {
-    console.error("[GET ASSIGNED SHIPMENTS] Error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };
@@ -167,7 +167,7 @@ exports.getShipmentById = async (req, res) => {
 
     res.status(200).json({ success: true, shipment });
   } catch (err) {
-    console.error("[GET SHIPMENT BY ID] Error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };
@@ -198,7 +198,7 @@ exports.updateShipmentStatus = async (req, res) => {
 
     res.status(200).json({ success: true, shipment });
   } catch (err) {
-    console.error("[UPDATE SHIPMENT STATUS] Error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };
@@ -233,7 +233,7 @@ exports.updateShipmentLocationByShipper = async (req, res) => {
       .status(200)
       .json({ success: true, currentLocation: shipment.currentLocation });
   } catch (err) {
-    console.error("[UPDATE SHIPMENT LOCATION] Error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };

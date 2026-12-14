@@ -69,7 +69,7 @@ const allowAllRoles = async (req, res, next) => {
       message: apiResponse.USER_NOT_FOUND_OR_INACTIVE,
     });
   } catch (err) {
-    console.error("[AUTH ERROR]", err);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_IN_AUTHENTICATION,

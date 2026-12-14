@@ -38,7 +38,7 @@ exports.sendMessage = async (req, res) => {
 
     res.status(201).json({ success: true, message: newMessage });
   } catch (err) {
-    console.error("Chat sendMessage error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR });
   }
 };
@@ -57,7 +57,7 @@ exports.getMessages = async (req, res) => {
     });
     res.status(200).json({ success: true, messages });
   } catch (err) {
-    console.error("Chat getMessages error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR });
   }
 };

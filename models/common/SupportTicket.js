@@ -93,5 +93,18 @@ supportTicketSchema.index({
   status: 1,
   lastMessageAt: -1,
 });
+supportTicketSchema.index({
+  requesterRole: 1,
+  requester: 1,
+  lastMessageAt: -1,
+  createdAt: -1,
+});
+supportTicketSchema.index({
+  requesterRole: 1,
+  requester: 1,
+  status: 1,
+  lastMessageAt: -1,
+  createdAt: -1,
+});
 
 module.exports = mongoose.model("SupportTicket", supportTicketSchema);

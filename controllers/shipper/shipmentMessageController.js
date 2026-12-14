@@ -96,7 +96,7 @@ exports.sendMessage = async (req, res) => {
       data: newMessage,
     });
   } catch (error) {
-    console.error("Shipper message error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_SENDING_MESSAGE,
@@ -140,7 +140,7 @@ exports.getMessages = async (req, res) => {
       data: messages,
     });
   } catch (error) {
-    console.error("Get shipper messages error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_FETCHING_MESSAGES,

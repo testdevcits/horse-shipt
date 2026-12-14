@@ -54,7 +54,7 @@ async function runTrialReminders({ now = new Date(), stripe = require('../config
         interval: price.recurring?.interval || 'month' });
       await subscriptions.updateOne(owned, { $set: { [`${key}.sentAt`]: new Date() } });
     } catch (error) {
-      console.error(`Trial reminder ${subscription._id} day ${day}:`, error.message);
+      
     } finally {
       await subscriptions.updateOne(owned, { $unset: { [`${key}.lockedUntil`]: '' } });
     }
@@ -67,7 +67,7 @@ function scheduleTrialReminders() {
     if (running) return;
     running = true;
     try { await runTrialReminders(); }
-    catch (error) { console.error('Trial reminders:', error.message); }
+    catch (error) {  }
     finally { running = false; }
   };
   run();

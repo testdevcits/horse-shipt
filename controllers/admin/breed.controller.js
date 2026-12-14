@@ -123,7 +123,7 @@ const createBreed = async (req, res) => {
       data: breed,
     });
   } catch (error) {
-    console.error(error);
+    
     return res.status(500).json({ message: apiResponse.SERVER_ERROR });
   }
 };
@@ -176,7 +176,7 @@ const getBreeds = async (req, res) => {
       data: breeds,
     });
   } catch (error) {
-    console.error(error);
+    
     return res.status(500).json({ message: apiResponse.SERVER_ERROR });
   }
 };
@@ -199,7 +199,7 @@ const getAllBreeds = async (req, res) => {
       data: breeds,
     });
   } catch (error) {
-    console.error(error);
+    
     return res.status(500).json({ message: apiResponse.SERVER_ERROR });
   }
 };
@@ -243,7 +243,7 @@ const updateBreed = async (req, res) => {
       data: breed,
     });
   } catch (error) {
-    console.error(error);
+    
     return res.status(500).json({ message: apiResponse.SERVER_ERROR });
   }
 };
@@ -268,7 +268,7 @@ const deleteBreed = async (req, res) => {
       message: apiResponse.BREED_DELETED_SUCCESSFULLY,
     });
   } catch (error) {
-    console.error(error);
+    
     return res.status(500).json({ message: apiResponse.SERVER_ERROR });
   }
 };
@@ -302,7 +302,7 @@ const updateBreedStatus = async (req, res) => {
       data: breed,
     });
   } catch (error) {
-    console.error(error);
+    
     return res.status(500).json({ message: apiResponse.SERVER_ERROR });
   }
 };

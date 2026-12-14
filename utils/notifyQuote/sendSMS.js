@@ -45,7 +45,7 @@ const sendSMS = async ({ phone, message }) => {
 
     return response;
   } catch (err) {
-    console.error("[ERROR] sendSMS:", err.message);
+    
     throw err;
   }
 };

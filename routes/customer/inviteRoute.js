@@ -22,7 +22,7 @@ router.get("/invite/:token", async (req, res) => {
 
     res.json({ shipment });
   } catch (err) {
-    console.error("[INVITE SHIPMENT ERROR]", err);
+    
     res.status(500).json({ message: apiResponse.SERVER_ERROR });
   }
 });

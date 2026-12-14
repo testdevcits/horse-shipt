@@ -273,10 +273,7 @@ exports.streamQuoteDocument = async (req, res) => {
       try {
         quote = await refreshGeneratedContract(quote, pdfBuffer);
       } catch (contractError) {
-        console.warn("[SHIPPER CONTRACT SAVE FALLBACK]", {
-          quoteId: quote._id.toString(),
-          message: contractError.message,
-        });
+        
       }
 
       return streamPdfBuffer({
@@ -296,10 +293,7 @@ exports.streamQuoteDocument = async (req, res) => {
           quote = await ensureDeliveryInvoices({ quote, shipment: quote.shipment });
           await quote.save();
         } catch (invoiceError) {
-          console.warn("[SHIPPER INVOICE SAVE FALLBACK]", {
-            quoteId: quote._id.toString(),
-            message: invoiceError.message,
-          });
+          
         }
       }
 
@@ -347,12 +341,7 @@ exports.streamQuoteDocument = async (req, res) => {
         break;
       } catch (error) {
         lastError = error;
-        console.warn("[SHIPPER QUOTE DOCUMENT STREAM RETRY]", {
-          quoteId: quote._id.toString(),
-          documentType,
-          status: error.response?.status,
-          message: error.message,
-        });
+        
       }
     }
 
@@ -367,7 +356,7 @@ exports.streamQuoteDocument = async (req, res) => {
 
     response.data.pipe(res);
   } catch (error) {
-    console.error("[SHIPPER QUOTE DOCUMENT STREAM ERROR]", error.message);
+    
     return sendDocumentError(
       res,
       502,
@@ -571,7 +560,7 @@ exports.shipperCancelQuote = async (req, res) => {
         cancelledBy: "shipper",
       },
     }).catch((error) =>
-      console.error("[ADMIN NOTIFICATION] quote_cancelled failed:", error.message)
+      undefined
     );
 
     return res.status(200).json({
@@ -580,7 +569,7 @@ exports.shipperCancelQuote = async (req, res) => {
       cancellationFee,
     });
   } catch (error) {
-    console.error("[FATAL ERROR]", error);
+    
 
     return res.status(500).json({
       success: false,
@@ -692,12 +681,7 @@ exports.addQuote = async (req, res) => {
       shipperId,
     }).lean();
 
-    console.log("[QUOTE CREATE] CustomerQuote mirror check", {
-      shipmentId: shipment.toString(),
-      shipperId: shipperId.toString(),
-      existingCustomerQuoteId: staleCustomerQuote?._id?.toString() || null,
-      existingStatus: staleCustomerQuote?.status || null,
-    });
+    
 
     if (staleCustomerQuote?.status === "rejected") {
       const staleDeleteResult = await CustomerQuote.deleteMany({
@@ -706,11 +690,7 @@ exports.addQuote = async (req, res) => {
         status: "rejected",
       });
 
-      console.log("[QUOTE RESEND] Removed rejected CustomerQuote mirror", {
-        shipmentId: shipment.toString(),
-        shipperId: shipperId.toString(),
-        deletedCount: staleDeleteResult.deletedCount || 0,
-      });
+      
     } else if (staleCustomerQuote?.status === "accepted") {
       return res.status(400).json({
         success: false,
@@ -825,12 +805,7 @@ exports.addQuote = async (req, res) => {
       cancellationLastDate,
     });
 
-    console.log("[QUOTE CREATE] ShipmentQuote created", {
-      quoteId: quote._id.toString(),
-      shipmentId: shipment.toString(),
-      shipperId: shipperId.toString(),
-      status: quote.status,
-    });
+    
 
     // ----------------- NOTIFICATIONS -----------------
     let shipperSettings = await ShipperSettings.findOne({ shipperId });
@@ -860,7 +835,7 @@ exports.addQuote = async (req, res) => {
           }
         );
       } catch (emailError) {
-        console.error("[QUOTE MAIL ERROR]", emailError.message);
+        
       }
     }
 
@@ -882,7 +857,7 @@ exports.addQuote = async (req, res) => {
           }
         );
       } catch (emailError) {
-        console.error("[CUSTOMER QUOTE MAIL ERROR]", emailError.message);
+        
       }
     }
 
@@ -896,7 +871,7 @@ exports.addQuote = async (req, res) => {
           currency,
         });
       } catch (smsError) {
-        console.error("[QUOTE SMS ERROR]", smsError.message);
+        
       }
     }
 
@@ -936,7 +911,7 @@ exports.addQuote = async (req, res) => {
         currency: quote.currency,
       },
     }).catch((error) =>
-      console.error("[ADMIN NOTIFICATION] quote_created failed:", error.message)
+      undefined
     );
 
     return res.status(201).json({
@@ -945,13 +920,10 @@ exports.addQuote = async (req, res) => {
       quote,
     });
   } catch (err) {
-    console.error("[ADD QUOTE ERROR]:", err);
+    
 
     if (err?.code === 11000) {
-      console.error("[ADD QUOTE DUPLICATE KEY]", {
-        keyPattern: err.keyPattern,
-        keyValue: err.keyValue,
-      });
+      
 
       return res.status(409).json({
         success: false,
@@ -1095,7 +1067,7 @@ exports.assignVehicleToQuote = async (req, res) => {
         });
       } catch (error) {
         // Email delivery should not undo a successfully saved assignment.
-        console.error("[DRIVER SHIPMENT ASSIGNMENT EMAIL] Failed:", error.message);
+        
       }
     }
 
@@ -1133,10 +1105,7 @@ exports.assignVehicleToQuote = async (req, res) => {
         driverId: vehicle.driver?._id,
       },
     }).catch((error) =>
-      console.error(
-        "[ADMIN NOTIFICATION] quote_vehicle_assigned failed:",
-        error.message
-      )
+      undefined
     );
 
     return res.status(200).json({
@@ -1145,7 +1114,7 @@ exports.assignVehicleToQuote = async (req, res) => {
       quote,
     });
   } catch (err) {
-    console.error("[ASSIGN VEHICLE ERROR]:", err);
+    
 
     return res.status(500).json({
       success: false,
@@ -1189,7 +1158,7 @@ exports.getMyQuotes = async (req, res) => {
       quotes,
     });
   } catch (err) {
-    console.error("[GET MY QUOTES ERROR]:", err);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_FETCH_QUOTES,
@@ -1211,7 +1180,7 @@ exports.getQuotesByShipment = async (req, res) => {
       .status(200)
       .json({ success: true, message: apiResponse.QUOTES_FETCHED_SUCCESSFULLY, quotes });
   } catch (err) {
-    console.error("[GET QUOTES ERROR]:", err);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_FETCH_QUOTES,
@@ -1239,7 +1208,7 @@ exports.getAcceptedQuoteByShipment = async (req, res) => {
 
     return res.status(200).json({ success: true, quote: acceptedQuote });
   } catch (error) {
-    console.error("Get Accepted Quote Error:", error);
+    
     return res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR });
   }
 };
@@ -1304,10 +1273,7 @@ exports.deleteQuote = async (req, res) => {
           resource_type: "raw",
         });
       } catch (err) {
-        console.error(
-          "[DELETE QUOTE] Failed to delete contract file:",
-          err.message
-        );
+        
       }
     }
 
@@ -1375,7 +1341,7 @@ exports.deleteQuote = async (req, res) => {
         deleted: true,
       },
     }).catch((error) =>
-      console.error("[ADMIN NOTIFICATION] quote_deleted failed:", error.message)
+      undefined
     );
 
     // ---------------- RESPONSE ----------------
@@ -1384,7 +1350,7 @@ exports.deleteQuote = async (req, res) => {
       message: apiResponse.QUOTE_DELETED_SUCCESSFULLY,
     });
   } catch (error) {
-    console.error("[DELETE QUOTE ERROR]:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_DELETING_QUOTE,

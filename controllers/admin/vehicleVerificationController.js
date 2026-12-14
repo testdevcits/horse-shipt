@@ -47,7 +47,7 @@ exports.verifyVehicle = async (req, res) => {
         const vinResult = await verifyVINData(vehicle.vinNumber);
         vehicle.vinMetaData = vinResult || null;
       } catch (vinError) {
-        console.error("VIN Verification Error:", vinError.message);
+        
       }
     }
 
@@ -103,7 +103,7 @@ exports.verifyVehicle = async (req, res) => {
       vehicle,
     });
   } catch (error) {
-    console.error("Verification Error:", error);
+    
 
     res.status(500).json({
       success: false,
@@ -143,7 +143,7 @@ exports.getVerificationQueue = async (req, res) => {
       vehicles,
     });
   } catch (error) {
-    console.error("Queue Fetch Error:", error);
+    
 
     res.status(500).json({
       success: false,

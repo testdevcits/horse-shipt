@@ -97,7 +97,7 @@ const deleteCloudinaryAsset = async (asset, resourceType = "image") => {
       resource_type: resourceType,
     });
   } catch (error) {
-    console.error("[HORSE ASSET DELETE ERROR]", error.message);
+    
   }
 };
 
@@ -231,7 +231,7 @@ exports.createHorse = async (req, res) => {
       horse,
     });
   } catch (err) {
-    console.error("Create Horse Error:", err);
+    
     return res.status(500).json({
       success: false,
       message: err.message || "Unable to save horse",
@@ -255,7 +255,7 @@ exports.getMyHorses = async (req, res) => {
       horses,
     });
   } catch (err) {
-    console.error("Get My Horses Error:", err);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.UNABLE_TO_FETCH_HORSES,
@@ -362,7 +362,7 @@ exports.updateHorse = async (req, res) => {
       horse,
     });
   } catch (err) {
-    console.error("Update Horse Error:", err);
+    
     return res.status(500).json({
       success: false,
       message: err.message || "Unable to update horse",
@@ -404,7 +404,7 @@ exports.deleteHorse = async (req, res) => {
       message: apiResponse.HORSE_DELETED_SUCCESSFULLY,
     });
   } catch (err) {
-    console.error("Delete Horse Error:", err);
+    
     return res.status(500).json({
       success: false,
       message: err.message || "Unable to delete horse",

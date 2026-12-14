@@ -33,7 +33,7 @@ const createPrivacyPolicy = async (req, res) => {
       data: policy,
     });
   } catch (error) {
-    console.error("CREATE ERROR:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_CREATING_PRIVACY_POLICY,
@@ -71,7 +71,7 @@ const getPrivacyPolicies = async (req, res) => {
       data: policies,
     });
   } catch (error) {
-    console.error("GET ERROR:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_FETCHING_POLICIES,
@@ -103,7 +103,7 @@ const getActivePrivacyPolicy = async (req, res) => {
       data: policies,
     });
   } catch (error) {
-    console.error("ACTIVE FETCH ERROR:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_FETCHING_ACTIVE_POLICIES,
@@ -138,7 +138,7 @@ const updatePrivacyPolicy = async (req, res) => {
       data: policy,
     });
   } catch (error) {
-    console.error("UPDATE ERROR:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_UPDATING_POLICY,
@@ -165,7 +165,7 @@ const deletePrivacyPolicy = async (req, res) => {
       message: apiResponse.PRIVACY_POLICY_PERMANENTLY_DELETED_SUCCESSFULLY,
     });
   } catch (error) {
-    console.error("DELETE ERROR:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_DELETING_POLICY,
@@ -207,7 +207,7 @@ const updatePrivacyPolicyStatus = async (req, res) => {
       data: policy,
     });
   } catch (error) {
-    console.error("STATUS ERROR:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_UPDATING_STATUS,

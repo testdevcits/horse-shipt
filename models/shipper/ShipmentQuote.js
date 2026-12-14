@@ -324,6 +324,7 @@ quoteSchema.index(
   }
 );
 quoteSchema.index({ shipment: 1, status: 1 });
+quoteSchema.index({ shipment: 1, createdAt: -1 });
 quoteSchema.index({ shipper: 1, updatedAt: -1 });
 quoteSchema.index({ assignedDriver: 1, tripStatus: 1 });
 quoteSchema.index({ vehicle: 1, currentShipment: 1 });

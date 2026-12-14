@@ -15,7 +15,7 @@ const sendShipperEmail = async (shipperId, subject, text, options = {}) => {
     chatLog("notification.channel.start", { role: "shipper", userId: shipperId, channel: "email" });
     const shipper = await Shipper.findById(shipperId);
     if (!shipper || !shipper.email) {
-      console.warn("No valid email for shipper:", shipperId);
+      
       chatLog("notification.channel.skipped", { role: "shipper", userId: shipperId, channel: "email", reason: "missing_recipient" });
       return;
     }
@@ -48,7 +48,7 @@ const sendShipperEmail = async (shipperId, subject, text, options = {}) => {
     chatLog("notification.channel.sent", { role: "shipper", userId: shipperId, channel: "email" });
   } catch (error) {
     chatLog("notification.channel.failed", { role: "shipper", userId: shipperId, channel: "email", errorCode: error.code, status: error.status });
-    console.error("Error sending shipper email:", error);
+    
   }
 };
 

@@ -30,7 +30,7 @@ const verifyAppleToken = async (idToken) => {
       appleId: payload.sub,
     };
   } catch (err) {
-    console.error("Apple OAuth verification error:", err.message);
+    
     throw new Error("Apple OAuth verification failed");
   }
 };

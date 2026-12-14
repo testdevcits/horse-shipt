@@ -92,7 +92,7 @@ exports.getStripeBalance = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Stripe balance error:", error);
+    
 
     res.status(500).json({
       success: false,
@@ -197,7 +197,7 @@ exports.getStripeTransactions = async (req, res) => {
       }),
     });
   } catch (error) {
-    console.error("Stripe transactions error:", error);
+    
 
     res.status(500).json({
       success: false,
@@ -280,7 +280,7 @@ exports.getSubscriptionProduct = async (req, res) => {
       data: result,
     });
   } catch (error) {
-    console.log(error);
+    
 
     return res.status(500).json({
       success: false,
@@ -344,7 +344,7 @@ exports.createSubscriptionPrice = async (req, res) => {
       data: price,
     });
   } catch (err) {
-    console.log(err);
+    
 
     return res.status(500).json({
       success: false,
@@ -424,7 +424,7 @@ exports.updateSubscriptionPrice = async (req, res) => {
       },
     });
   } catch (err) {
-    console.log(err);
+    
 
     return res.status(500).json({
       success: false,
@@ -457,7 +457,7 @@ exports.deactivateSubscriptionPrice = async (req, res) => {
       },
     });
   } catch (err) {
-    console.log(err);
+    
 
     return res.status(500).json({
       success: false,
@@ -610,7 +610,7 @@ exports.getTransferAvailability = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Stripe transfer availability error:", error);
+    
 
     return res.status(500).json({
       success: false,

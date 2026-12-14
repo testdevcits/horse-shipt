@@ -129,7 +129,7 @@ exports.getShippersForChat = async (req, res) => {
       data: formattedShippers,
     });
   } catch (error) {
-    console.error("Get shippers for chat error:", error);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.FAILED_TO_FETCH_SHIPPERS_FOR_CHAT,

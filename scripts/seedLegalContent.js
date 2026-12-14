@@ -146,22 +146,12 @@ const main = async () => {
     termsContent
   );
 
-  console.log(
-    JSON.stringify(
-      {
-        success: true,
-        privacyPolicyId: privacy._id,
-        termsConditionId: terms._id,
-      },
-      null,
-      2
-    )
-  );
+  
 };
 
 main()
   .catch((error) => {
-    console.error(error.message);
+    
     process.exitCode = 1;
   })
   .finally(async () => {

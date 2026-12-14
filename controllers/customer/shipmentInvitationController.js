@@ -58,7 +58,6 @@ exports.sendInvitation = async (req, res) => {
         message: apiResponse.SHIPMENTID_AND_SHIPPERID_REQUIRED,
       });
     }
-
     const [shipment, shipper, customer] = await Promise.all([
       Shipment.findById(shipmentId).lean(),
       Shipper.findById(shipperId).select("name email").lean(),
@@ -99,19 +98,6 @@ exports.sendInvitation = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: apiResponse.SHIPPER_NOT_FOUND,
-      });
-    }
-
-    // prevent duplicate
-    const existing = await Invitation.findOne({
-      shipment: shipmentId,
-      shipper: shipperId,
-    });
-
-    if (existing) {
-      return res.status(400).json({
-        success: false,
-        message: apiResponse.QUOTE_ALREADY_REQUESTED,
       });
     }
 
@@ -235,7 +221,7 @@ exports.sendInvitation = async (req, res) => {
     if (err.code === 11000) {
       return res.status(400).json({
         success: false,
-        message: apiResponse.QUOTE_REQUEST_ALREADY_EXISTS,
+        message: apiResponse.QUOTE_ALREADY_REQUESTED,
       });
     }
 

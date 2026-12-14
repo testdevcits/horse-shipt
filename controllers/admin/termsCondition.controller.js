@@ -33,7 +33,7 @@ const createTermsCondition = async (req, res) => {
       data: terms,
     });
   } catch (error) {
-    console.error("CREATE ERROR:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_CREATING_TERMS_CONDITIONS,
@@ -70,7 +70,7 @@ const getTermsConditions = async (req, res) => {
       data: terms,
     });
   } catch (error) {
-    console.error("GET ERROR:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_FETCHING_TERMS_CONDITIONS,
@@ -100,7 +100,7 @@ const getActiveTermsCondition = async (req, res) => {
       data: terms, // 👈 list return
     });
   } catch (error) {
-    console.error("ACTIVE FETCH ERROR:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_FETCHING_TERMS_CONDITIONS,
@@ -135,7 +135,7 @@ const updateTermsCondition = async (req, res) => {
       data: terms,
     });
   } catch (error) {
-    console.error("UPDATE ERROR:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_UPDATING_TERMS_CONDITIONS,
@@ -165,7 +165,7 @@ const deleteTermsCondition = async (req, res) => {
       message: apiResponse.TERMS_CONDITIONS_DELETED_SUCCESSFULLY,
     });
   } catch (error) {
-    console.error("DELETE ERROR:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_DELETING_TERMS_CONDITIONS,
@@ -207,7 +207,7 @@ const updateTermsConditionStatus = async (req, res) => {
       data: terms,
     });
   } catch (error) {
-    console.error("STATUS ERROR:", error);
+    
     return res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_WHILE_UPDATING_STATUS,

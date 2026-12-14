@@ -92,7 +92,7 @@ exports.getAssignedShipments = async (req, res) => {
 
     res.status(200).json({ success: true, shipments });
   } catch (err) {
-    console.error("[GET ASSIGNED SHIPMENTS] Error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };
@@ -183,7 +183,7 @@ exports.streamHorseDocument = async (req, res) => {
     res.setHeader("Content-Disposition", 'inline; filename="horse-document.pdf"');
     res.setHeader("Cache-Control", "private, no-store");
     upstream.data.on("error", (error) => {
-      console.error("[HORSE DOCUMENT STREAM ERROR]", error.message);
+      
       if (!res.headersSent) res.status(502);
       res.end();
     });
@@ -192,7 +192,7 @@ exports.streamHorseDocument = async (req, res) => {
     if (error.response?.status === 404) {
       return res.status(404).json({ success: false, message: "Horse document not found" });
     }
-    console.error("[HORSE DOCUMENT STREAM ERROR]", error.message);
+    
     if (!res.headersSent) {
       return res.status(502).json({ success: false, message: "Could not load horse document" });
     }
@@ -656,7 +656,7 @@ exports.getAvailableShipments = async (req, res) => {
       ...(shouldPaginate ? { pagination: paginationMeta(total) } : {}),
     });
   } catch (err) {
-    console.error("[GET AVAILABLE SHIPMENTS] Error:", err);
+    
     res.status(500).json({
       success: false,
       message: apiResponse.SERVER_ERROR_2,
@@ -723,7 +723,7 @@ exports.acceptShipment = async (req, res) => {
       shipperShipment,
     });
   } catch (err) {
-    console.error("[ACCEPT SHIPMENT] Error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };
@@ -765,7 +765,7 @@ exports.updateShipmentStatus = async (req, res) => {
 
     res.status(200).json({ success: true, shipment: shipperShipment });
   } catch (err) {
-    console.error("[UPDATE SHIPMENT STATUS] Error:", err);
+    
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };
@@ -915,7 +915,7 @@ exports.getAllPublishedShipmentsForMap = async (req, res) => {
       shipments: enrichedShipments,
     });
   } catch (error) {
-    console.error("[SHIPPER MAP] Error:", error);
+    
 
     return res.status(500).json({
       success: false,

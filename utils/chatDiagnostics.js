@@ -3,7 +3,7 @@ const { randomUUID } = require("crypto");
 // Enable temporarily with CHAT_DEBUG=true. Never pass message bodies or credentials.
 const chatLog = (event, details = {}) => {
   if (process.env.CHAT_DEBUG !== "true") return;
-  console.info("[CHAT]", JSON.stringify({ time: new Date().toISOString(), event, ...details }));
+  
 };
 
 const traceChatRequest = (req, res, operation) => {
