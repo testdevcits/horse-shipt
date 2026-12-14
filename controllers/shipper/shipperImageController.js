@@ -81,6 +81,7 @@ exports.getShipperProfile = async (req, res) => {
         accountStatus: shipper.accountStatus || "ACTIVE",
         description: shipper.description || "",
         mobile: shipper.mobile || "",
+        selfDriverEnabled: Boolean(shipper.selfDriverEnabled),
         profileImage: resolvedProfileImage,
         bannerImage: resolvedBannerImage,
         rating: Number(averageRating.toFixed(1)),
