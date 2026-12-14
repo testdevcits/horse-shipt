@@ -110,7 +110,7 @@ exports.driverLogin = async (req, res) => {
     let selfDriver = false;
     if (!driver) {
       const shipper = await Shipper.findOne({ email });
-      if (shipper?.selfDriverEnabled && await shipper.comparePassword(password)) { selfDriver = true; driver = shipper; }
+      if (shipper?.selfDriverEnabled && await shipper.matchPassword(password)) { selfDriver = true; driver = shipper; }
     }
     if (!driver) {
       return res.status(401).json({
