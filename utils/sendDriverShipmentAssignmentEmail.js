@@ -17,6 +17,10 @@ const formatDateRange = (range = {}) => {
 
   return `${formatDate(range.start)} – ${formatDate(range.end)}`;
 };
+const formatTimeOption = (value) => {
+  const labels = { on: "On date", between: "Flexible window", before: "Before date", after: "After date" };
+  return labels[String(value || "").toLowerCase()] || String(value || "Not specified").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+};
 
 const sendDriverShipmentAssignmentEmail = async ({ driver, shipment, vehicle }) => {
   if (!driver?.email) return false;
@@ -48,10 +52,10 @@ const sendDriverShipmentAssignmentEmail = async ({ driver, shipment, vehicle }) 
     rows.push({ label: "Horse names", value: escapeHtml(horseNames.join(", ")) });
   }
   if (shipment.pickupTimeOption) {
-    rows.push({ label: "Pickup time", value: escapeHtml(shipment.pickupTimeOption) });
+    rows.push({ label: "Pickup time", value: escapeHtml(formatTimeOption(shipment.pickupTimeOption)) });
   }
   if (shipment.deliveryTimeOption) {
-    rows.push({ label: "Delivery time", value: escapeHtml(shipment.deliveryTimeOption) });
+    rows.push({ label: "Delivery time", value: escapeHtml(formatTimeOption(shipment.deliveryTimeOption)) });
   }
   if (shipment.additionalInfo) {
     rows.push({ label: "Shipment notes", value: escapeHtml(shipment.additionalInfo) });
