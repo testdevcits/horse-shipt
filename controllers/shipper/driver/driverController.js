@@ -1,5 +1,6 @@
 const { apiResponse } = require("../../../responses/api.response");
 const Driver = require("../../../models/shipper/Driver");
+const Shipper = require("../../../models/shipper/shipperModel");
 const ShipmentQuote = require("../../../models/shipper/ShipmentQuote");
 const ShipperVehicle = require("../../../models/shipper/ShipperVehicle");
 const ChatRoom = require("../../../models/chat/chatRoomModel");
@@ -105,7 +106,12 @@ exports.driverLogin = async (req, res) => {
       });
     }
 
-    const driver = await Driver.findOne({ email });
+    let driver = await Driver.findOne({ email });
+    let selfDriver = false;
+    if (!driver) {
+      const shipper = await Shipper.findOne({ email });
+      if (shipper?.selfDriverEnabled && await shipper.comparePassword(password)) { selfDriver = true; driver = shipper; }
+    }
     if (!driver) {
       return res.status(401).json({
         success: false,
@@ -113,7 +119,7 @@ exports.driverLogin = async (req, res) => {
       });
     }
 
-    const isMatch = await driver.comparePassword(password);
+    const isMatch = selfDriver ? true : await driver.comparePassword(password);
     if (!isMatch) {
       return res.status(401).json({
         success: false,
@@ -129,7 +135,7 @@ exports.driverLogin = async (req, res) => {
     }
 
     const token = jwt.sign(
-      { id: driver._id, role: "driver" },
+      { id: driver._id, role: "driver", selfDriver },
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );

@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const Driver = require("../../models/shipper/Driver");
+const Shipper = require("../../models/shipper/shipperModel");
 
 module.exports = async (req, res, next) => {
   try {
@@ -16,19 +17,19 @@ module.exports = async (req, res, next) => {
     const driver = await Driver.findById(decoded.id).populate(
       "assignedVehicles"
     );
-    if (!driver) {
-      return res.status(401).json({ message: "Unauthorized driver" });
-    }
+    let authenticatedDriver = driver;
+    if (!authenticatedDriver && decoded.selfDriver) authenticatedDriver = await Shipper.findById(decoded.id);
+    if (!authenticatedDriver) return res.status(401).json({ message: "Unauthorized driver" });
 
     // Check role
-    if (driver.role !== "driver") {
+    if (!decoded.selfDriver && driver.role !== "driver") {
       return res
         .status(403)
         .json({ message: "Access forbidden: not a driver" });
     }
 
     // Attach driver to request
-    req.driver = driver;
+    req.driver = authenticatedDriver;
     next();
   } catch (error) {
     console.error(error);
