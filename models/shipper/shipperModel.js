@@ -36,6 +36,7 @@ const shipperSchema = new mongoose.Schema(
 
     // Role
     role: { type: String, default: "shipper" },
+    selfDriverEnabled: { type: Boolean, default: false },
 
     // OAuth (Google)
     provider: { type: String, enum: ["local", "google"], default: "local" },

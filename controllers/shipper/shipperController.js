@@ -2,6 +2,14 @@ const { apiResponse } = require("../../responses/api.response");
 const Shipper = require("../../models/shipper/shipperModel");
 const CustomerShipment = require("../../models/customer/CustomerShipment");
 
+exports.toggleSelfDriver = async (req, res) => {
+  try {
+    const enabled = Boolean(req.body.enabled);
+    const shipper = await Shipper.findByIdAndUpdate(req.user._id || req.user.id, { selfDriverEnabled: enabled }, { new: true }).select("selfDriverEnabled");
+    return res.json({ success: true, selfDriverEnabled: shipper.selfDriverEnabled });
+  } catch (error) { return res.status(500).json({ success: false, message: "Unable to update driver mode" }); }
+};
+
 // ---------------- Update Shipper Profile ----------------
 const fs = require("fs");
 const path = require("path");
