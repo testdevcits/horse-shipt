@@ -5,7 +5,8 @@
   "scripts": {
     "start": "NODE_ENV=production node server.js",
     "dev": "NODE_ENV=development nodemon server.js",
-    "seed:legal": "node scripts/seedLegalContent.js"
+    "seed:legal": "node scripts/seedLegalContent.js",
+    "seed:admin": "node scripts/seedAdmin.js"
   },
   "keywords": [],
   "author": "",
