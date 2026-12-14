@@ -7,6 +7,7 @@ const CustomerShipment = require("../../models/customer/CustomerShipment");
 const ShipperSettings = require("../../models/shipper/shipperSettingsModel");
 const ShipperVehicle = require("../../models/shipper/ShipperVehicle");
 const Shipper = require("../../models/shipper/shipperModel");
+const Driver = require("../../models/shipper/Driver");
 const Subscription = require("../../models/shipper/subscriptionModel");
 const {
   sendCustomerQuoteReceivedEmail,
