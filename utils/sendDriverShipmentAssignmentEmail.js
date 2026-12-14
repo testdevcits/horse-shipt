@@ -52,10 +52,10 @@ const sendDriverShipmentAssignmentEmail = async ({ driver, shipment, vehicle }) 
     rows.push({ label: "Horse names", value: escapeHtml(horseNames.join(", ")) });
   }
   if (shipment.pickupTimeOption) {
-    rows.push({ label: "Pickup time", value: escapeHtml(formatTimeOption(shipment.pickupTimeOption)) });
+    rows.push({ label: "Pickup date", value: escapeHtml(formatDateRange(shipment.pickupDateRange)) });
   }
   if (shipment.deliveryTimeOption) {
-    rows.push({ label: "Delivery time", value: escapeHtml(formatTimeOption(shipment.deliveryTimeOption)) });
+    rows.push({ label: "Delivery date", value: escapeHtml(formatDateRange(shipment.deliveryDateRange)) });
   }
   if (shipment.additionalInfo) {
     rows.push({ label: "Shipment notes", value: escapeHtml(shipment.additionalInfo) });
