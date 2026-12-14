@@ -13,6 +13,7 @@ const platformSettings = require("../../../models/admin/payment/platformSettings
 const ensureDeliveryInvoices = require("../../../utils/invoice/ensureDeliveryInvoices");
 
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
+const locationThrottle = new Map();
 
 const hasValidShipmentLocation = (location) =>
   location &&
@@ -332,6 +333,12 @@ exports.updateDriverLocation = async (req, res) => {
 
     const driverId = req.driver?._id;
     const { lat, lng, speed = 0, heading = 0 } = req.body;
+    const throttleKey = String(req.driver?._id);
+    const lastLocationAt = locationThrottle.get(throttleKey) || 0;
+    if (Date.now() - lastLocationAt < 10000) {
+      return res.status(200).json({ success: true, throttled: true, message: "Location update acknowledged" });
+    }
+    locationThrottle.set(throttleKey, Date.now());
 
     // ================= VALIDATION =================
     if (lat === undefined || lng === undefined) {
