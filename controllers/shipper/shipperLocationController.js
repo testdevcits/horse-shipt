@@ -6,9 +6,11 @@ const Shipper = require("../../models/shipper/shipperModel");
 // ===================================================
 exports.getCurrentLocation = async (req, res) => {
   try {
-    const shipper = await Shipper.findById(req.user.id).select(
-      "currentLocation"
-    );
+    // This endpoint only needs one small subdocument. `lean()` avoids
+    // constructing a full Mongoose document on every dashboard load.
+    const shipper = await Shipper.findById(req.user.id)
+      .select({ _id: 1, currentLocation: 1 })
+      .lean();
 
     if (!shipper) {
       return res.status(404).json({

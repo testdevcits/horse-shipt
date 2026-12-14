@@ -19,13 +19,26 @@ cloudinary.config({
 exports.getShipperProfile = async (req, res) => {
   try {
 
-    const shipper = await Shipper.findById(req.user.id)
-      .select(
-        "uniqueId name email role firstName lastName locale emailVerified " +
-          "profileImage profilePicture bannerImage currentLocation isLogin accountStatus " +
-          "description mobile selfDriverEnabled"
-      )
-      .lean();
+    // Profile and reviews are independent reads; run them together so the
+    // response is bounded by the slower query instead of their sum.
+    const [shipper, reviews] = await Promise.all([
+      Shipper.findById(req.user.id)
+        .select(
+          "uniqueId name email role firstName lastName locale emailVerified " +
+            "profileImage profilePicture bannerImage currentLocation isLogin accountStatus " +
+            "description mobile selfDriverEnabled"
+        )
+        .lean(),
+      Review.find({
+        shipperId: req.user.id,
+        reviewStatus: "approved",
+        isHidden: false,
+      })
+        .populate("customerId", "name email profileImage profilePicture")
+        .sort({ createdAt: -1 })
+        .select("customerName rating reviewText createdAt source customerId")
+        .lean(),
+    ]);
 
     if (!shipper) {
       return res.status(404).json({
@@ -47,16 +60,6 @@ exports.getShipperProfile = async (req, res) => {
     // ================================
     const resolvedBannerImage =
       shipper.bannerImage?.url || "/images/default_banner.png";
-
-    const reviews = await Review.find({
-      shipperId: shipper._id,
-      reviewStatus: "approved",
-      isHidden: false,
-    })
-      .populate("customerId", "name email profileImage profilePicture")
-      .sort({ createdAt: -1 })
-      .select("customerName rating reviewText createdAt source customerId")
-      .lean();
 
     const averageRating =
       reviews.length > 0

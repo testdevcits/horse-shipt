@@ -8,17 +8,13 @@ exports.getSettings = async (req, res) => {
   try {
     const shipperId = req.user._id;
 
-    let settings = await ShipperSettings.findOne({ shipperId });
-
-    // if not exist, create default settings
-    if (!settings) {
-      settings = await ShipperSettings.create({ shipperId });
-    }
-
-    if (!settings.notifications?.question) {
-      settings.notifications.question = { email: true, sms: true };
-      await settings.save();
-    }
+    const settings = await ShipperSettings.findOneAndUpdate(
+      { shipperId },
+      { $setOnInsert: { shipperId } },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    )
+      .select("shipperId notifications createdAt updatedAt")
+      .lean();
 
     return res.status(200).json({
       success: true,

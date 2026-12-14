@@ -236,6 +236,8 @@ shipmentSchema.index({ shipper: 1, pickupDate: 1 });
 
 // For marketplace filtering
 shipmentSchema.index({ publish: 1, status: 1 });
+// Supports the shipper available-shipments page's filtered, newest-first query.
+shipmentSchema.index({ publish: 1, status: 1, publishedAt: -1 });
 
 // ---------------- PRE-SAVE HOOK ----------------
 shipmentSchema.pre("save", function (next) {

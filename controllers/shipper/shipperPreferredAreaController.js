@@ -71,7 +71,9 @@ exports.getPreferredAreas = async (req, res) => {
   try {
     const areas = await PreferredArea.find({
       shipper: req.user.id,
-    }).sort({ createdAt: -1 });
+    })
+      .sort({ createdAt: -1 })
+      .lean();
 
     return successResponse(res, "Preferred areas fetched", areas);
   } catch (err) {

@@ -5,6 +5,10 @@ exports.getMyInvitations = async (req, res) => {
     const invites = await Invitation.find({
       shipper: req.user.id,
     })
+      .select(
+        "shipment customer shipper shipmentCode pickupLocation pickupCoords " +
+          "deliveryLocation deliveryCoords message status isSeen respondedAt createdAt updatedAt"
+      )
       .populate({
         path: "shipment",
         select:
@@ -14,7 +18,8 @@ exports.getMyInvitations = async (req, res) => {
         path: "customer",
         select: "name email",
       })
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     return res.json({
       success: true,

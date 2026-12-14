@@ -1149,8 +1149,8 @@ exports.getMyQuotes = async (req, res) => {
         "assignedDriver",
         "name email phone profileImage driverStatus currentLocation"
       )
-      .populate("shipper", "name email")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     return res.status(200).json({
       success: true,

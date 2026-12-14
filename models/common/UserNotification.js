@@ -24,6 +24,8 @@ const userNotificationSchema = new mongoose.Schema(
 );
 
 userNotificationSchema.index({ role: 1, user: 1, createdAt: -1 });
+// Supports the unread-count query without scanning all notifications for a user.
+userNotificationSchema.index({ role: 1, user: 1, read: 1, createdAt: -1 });
 
 userNotificationSchema.index({ event: 1, createdAt: -1 });
 userNotificationSchema.index({ type: 1, createdAt: -1 });

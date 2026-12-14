@@ -152,7 +152,14 @@ const buildPlanFromPrice = (price, planType = getPlanTypeFromPrice(price)) => ({
   created: price.created,
 });
 
+let activePlansCache = null;
+let activePlansCacheAt = 0;
+const ACTIVE_PLANS_CACHE_MS = 60 * 1000;
+
 const getActiveSubscriptionPlansFromStripe = async () => {
+  if (activePlansCache && Date.now() - activePlansCacheAt < ACTIVE_PLANS_CACHE_MS) {
+    return activePlansCache;
+  }
   const subscriptionProductId = process.env.STRIPE_SUBSCRIPTION_PRODUCT_ID;
   const prices = await stripe.prices.list({
     active: true,
@@ -205,7 +212,7 @@ const getActiveSubscriptionPlansFromStripe = async () => {
     })
   );
 
-  return {
+  const result = {
     daily: plans.daily || null,
     monthly: plans.monthly || null,
     yearly: plans.yearly || null,
@@ -213,6 +220,9 @@ const getActiveSubscriptionPlansFromStripe = async () => {
       .map((key) => plans[key])
       .filter(Boolean),
   };
+  activePlansCache = result;
+  activePlansCacheAt = Date.now();
+  return result;
 };
 
 const getSelectedSubscriptionPlan = async ({ planType = "daily", priceId }) => {
@@ -914,7 +924,9 @@ exports.savePaymentMethod = async (req, res) => {
 // ==========================================================
 exports.getPaymentStatus = async (req, res) => {
   try {
-    const shipper = await Shipper.findById(req.user.id);
+    const shipper = await Shipper.findById(req.user.id)
+      .select("paymentMethodId cardLast4 cardBrand")
+      .lean();
 
     res.json({
       success: true,

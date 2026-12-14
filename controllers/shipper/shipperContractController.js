@@ -80,7 +80,7 @@ exports.updateContract = async (req, res) => {
     const contract = await ShipperContract.findOne({
       shipper: shipperId,
       isActive: true,
-    });
+    }).lean();
 
     if (!contract) {
       return res.status(404).json({

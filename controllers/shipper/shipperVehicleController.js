@@ -126,7 +126,8 @@ exports.getMyVehicles = async (req, res) => {
       shipper: shipperId,
     })
       .populate("driver", "name email phone isActive")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     res.status(200).json({
       success: true,

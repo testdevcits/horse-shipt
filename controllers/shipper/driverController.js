@@ -131,7 +131,8 @@ exports.getMyDrivers = async (req, res) => {
         .populate("assignedVehicles")
         .sort({ [sortField]: sortDirection })
         .skip(skip)
-        .limit(limit),
+        .limit(limit)
+        .lean(),
       Driver.countDocuments(filter),
     ]);
 
