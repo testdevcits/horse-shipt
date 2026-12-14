@@ -23,7 +23,7 @@ exports.getShipperProfile = async (req, res) => {
       .select(
         "uniqueId name email role firstName lastName locale emailVerified " +
           "profileImage profilePicture bannerImage currentLocation isLogin accountStatus " +
-          "description mobile"
+          "description mobile selfDriverEnabled"
       )
       .lean();
 
