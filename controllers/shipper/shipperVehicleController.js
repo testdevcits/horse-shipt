@@ -3,6 +3,7 @@ const axios = require("axios");
 const ShipperVehicle = require("../../models/shipper/ShipperVehicle");
 const ShipperSettings = require("../../models/shipper/shipperSettingsModel");
 const Driver = require("../../models/shipper/Driver");
+const Shipper = require("../../models/shipper/shipperModel");
 const ShipmentQuote = require("../../models/shipper/ShipmentQuote");
 
 const { VEHICLE_MESSAGES } = require("../../utils/response/vehicleMessages");
@@ -365,11 +366,19 @@ exports.assignDriverToVehicle = async (req, res) => {
     }
 
     // ================= FIND DRIVER =================
-    const driver = await Driver.findOne({
+    let driver = await Driver.findOne({
       _id: driverId,
       shipper: shipperId,
       isActive: true,
     });
+
+    // A shipper who enabled self-driver mode can be assigned directly to a
+    // vehicle using the shipper account id.
+    let isSelfDriver = false;
+    if (!driver && String(driverId) === String(shipperId)) {
+      const selfDriver = await Shipper.findOne({ _id: shipperId, selfDriverEnabled: true }).select("_id name email mobile").lean();
+      if (selfDriver) { driver = selfDriver; isSelfDriver = true; }
+    }
 
     if (!driver) {
       return res.status(404).json({
@@ -413,7 +422,7 @@ exports.assignDriverToVehicle = async (req, res) => {
     driver.driverStatus = "available";
 
     await vehicle.save();
-    await driver.save();
+    if (!isSelfDriver) await driver.save();
 
     // ================= POPULATE DRIVER =================
     const updatedVehicle = await ShipperVehicle.findById(vehicle._id).populate(
