@@ -342,7 +342,8 @@ exports.updateDriverLocation = async (req, res) => {
     }
 
     // ================= FIND DRIVER =================
-    const driver = await Driver.findById(driverId);
+    const isSelfDriver = Boolean(req.driver?.selfDriverEnabled);
+    const driver = isSelfDriver ? req.driver : await Driver.findById(driverId);
 
     if (!driver || !driver.isActive) {
       return res.status(404).json({
@@ -352,7 +353,7 @@ exports.updateDriverLocation = async (req, res) => {
     }
 
     // ================= TRACKING CHECK =================
-    if (!driver.isTrackingEnabled) {
+    if (!isSelfDriver && !driver.isTrackingEnabled) {
       return res.status(400).json({
         success: false,
         message: apiResponse.TRACKING_IS_DISABLED_FOR_THIS_DRIVER,
@@ -384,11 +385,11 @@ exports.updateDriverLocation = async (req, res) => {
     };
 
     // ================= UPDATE DRIVER =================
-    await Driver.findByIdAndUpdate(driverId, {
-      currentLocation: locationPayload,
-      lastActiveAt: new Date(),
-      driverStatus: activeShipment ? "onTrip" : "available",
-    });
+    if (isSelfDriver) {
+      await Shipper.findByIdAndUpdate(driverId, { currentLocation: { latitude: lat, longitude: lng, updatedAt: new Date() } });
+    } else {
+      await Driver.findByIdAndUpdate(driverId, { currentLocation: locationPayload, lastActiveAt: new Date(), driverStatus: activeShipment ? "onTrip" : "available" });
+    }
 
     // ================= UPDATE SHIPMENT =================
     if (activeShipment) {
