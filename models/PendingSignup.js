@@ -77,4 +77,6 @@ pendingSignupSchema.pre("save", async function (next) {
   }
 });
 
+pendingSignupSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model("PendingSignup", pendingSignupSchema);

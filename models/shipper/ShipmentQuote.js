@@ -337,4 +337,7 @@ quoteSchema.pre("save", function (next) {
   next();
 });
 
+quoteSchema.index({ paymentStatus: 1, createdAt: -1 });
+quoteSchema.index({ paymentStatus: 1, paidAt: -1 });
+
 module.exports = mongoose.model("ShipmentQuote", quoteSchema);

@@ -202,4 +202,6 @@ shipperSchema.methods.matchPassword = async function (enteredPassword) {
 // -------------------------
 // Export Model
 // -------------------------
+shipperSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model("Shipper", shipperSchema);

@@ -31,4 +31,7 @@ userNotificationSchema.index({ event: 1, createdAt: -1 });
 userNotificationSchema.index({ type: 1, createdAt: -1 });
 userNotificationSchema.index({ "data.customerId": 1, createdAt: -1 });
 
+// The admin audit list is ordered across all roles; header reads use user indexes.
+userNotificationSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model("UserNotification", userNotificationSchema);

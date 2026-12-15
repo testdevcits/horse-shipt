@@ -370,6 +370,7 @@ require("./utils/adminNotifications").setAdminNotificationIo(io);
 // Attach socket logic
 require("./sockets/chatSocket")(io);
 require("./sockets/realtimeSocket")(io);
+require("./sockets/adminNotificationSocket")(io);
 require("./sockets/invitationSocket")(io);
 
 // -------------------------

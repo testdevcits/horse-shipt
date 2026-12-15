@@ -8,6 +8,14 @@ const canAccessNotifications = requireAdminPermission("notifications:list");
 router.get("/email-preferences", adminAuth, controller.getMyEmailPreferences);
 router.put("/email-preferences", adminAuth, controller.updateMyEmailPreferences);
 
+router.get("/snapshot", adminAuth, async (req, res) => {
+  try {
+    res.json(await require("../../utils/adminNotificationSnapshot")(req.admin));
+  } catch {
+    res.status(500).json({ success: false, message: "Unable to load notifications" });
+  }
+});
+
 router.get("/settings", adminAuth, canAccessNotifications, controller.getNotificationSettings);
 router.put("/settings", adminAuth, canAccessNotifications, controller.updateNotificationSettings);
 router.get("/", adminAuth, canAccessNotifications, controller.getNotifications);

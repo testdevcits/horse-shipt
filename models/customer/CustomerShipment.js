@@ -251,4 +251,6 @@ shipmentSchema.pre("save", function (next) {
   }
 });
 
+shipmentSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model("CustomerShipment", shipmentSchema);

@@ -141,9 +141,6 @@ module.exports = (io) => {
       }));
     });
 
-    socket.on("horse_shipt:join_admin_room", () => {
-      socket.join(ADMIN_ROOM);
-    });
   });
 };
 

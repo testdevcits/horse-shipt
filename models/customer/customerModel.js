@@ -97,4 +97,6 @@ customerSchema.methods.matchPassword = async function (enteredPassword) {
 // -------------------------
 // Export Model
 // -------------------------
+customerSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model("Customer", customerSchema);

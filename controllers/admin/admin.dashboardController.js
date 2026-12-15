@@ -222,12 +222,11 @@ const groupCountsByPeriod = async (
     },
   ]);
 
-exports.getDashboardOverview = async (req, res) => {
-  try {
-    const months = Math.min(Math.max(Number(req.query.months) || 6, 1), 12);
-    const range = String(req.query.range || "month").toLowerCase();
-    const requestedStartDate = parseDateBoundary(req.query.startDate, "start");
-    const requestedEndDate = parseDateBoundary(req.query.endDate, "end");
+const buildDashboardOverview = async (query) => {
+    const months = Math.min(Math.max(Number(query.months) || 6, 1), 12);
+    const range = String(query.range || "month").toLowerCase();
+    const requestedStartDate = parseDateBoundary(query.startDate, "start");
+    const requestedEndDate = parseDateBoundary(query.endDate, "end");
     const hasCustomRange =
       requestedStartDate && requestedEndDate && requestedStartDate <= requestedEndDate;
     const chartWindow = hasCustomRange
@@ -243,95 +242,58 @@ exports.getDashboardOverview = async (req, res) => {
       ],
     };
 
-    const [
-      totalCustomers,
-      totalShippers,
-      totalShipments,
-      activeShipments,
-      pendingShipments,
-      deliveredShipments,
-      paidQuotes,
-      pendingPayments,
-      recentShipments,
-      recentPayments,
-      customerMonthly,
-      shipperMonthly,
-      shipmentMonthly,
-      paymentMonthly,
-      pendingSignupCount,
-      pendingSignups,
-    ] = await Promise.all([
-      Customer.countDocuments(createdDateMatch),
-      Shipper.countDocuments(createdDateMatch),
-      CustomerShipment.countDocuments(createdDateMatch),
-      CustomerShipment.countDocuments({
-        ...createdDateMatch,
-        status: { $in: ["assigned", "picked", "in_transit"] },
-      }),
-      CustomerShipment.countDocuments({
-        ...createdDateMatch,
-        status: { $in: ["pending", "open_for_offers"] },
-      }),
-      CustomerShipment.countDocuments({ ...createdDateMatch, status: "delivered" }),
-      ShipmentQuote.find({ paymentStatus: "paid", ...paidQuoteDateMatch }).select(
-        "totalPrice platformFee paidAt createdAt"
-      ),
-      ShipmentQuote.countDocuments({
-        paymentStatus: "pending",
-        ...createdDateMatch,
-      }),
+    const [customerMonthly, shipperMonthly, shipmentGroups, paymentGroups,
+      pendingPayments, recentShipments, recentPayments, pendingSignupCount, pendingSignups] = await Promise.all([
+      groupCountsByPeriod(Customer, "createdAt", fromDate, toDate, groupFormat),
+      groupCountsByPeriod(Shipper, "createdAt", fromDate, toDate, groupFormat),
+      CustomerShipment.aggregate([
+        { $match: createdDateMatch },
+        { $group: {
+          _id: { period: { $dateToString: { format: groupFormat, date: "$createdAt", timezone: "UTC" } }, status: "$status" },
+          count: { $sum: 1 },
+        } },
+      ]),
+      ShipmentQuote.aggregate([
+        { $match: { paymentStatus: "paid", ...paidQuoteDateMatch } },
+        { $group: {
+          _id: { $dateToString: { format: groupFormat, date: { $ifNull: ["$paidAt", "$createdAt"] }, timezone: "UTC" } },
+          payments: { $sum: "$totalPrice" },
+          platformEarnings: { $sum: "$platformFee" },
+          count: { $sum: 1 },
+        } },
+      ]),
+      ShipmentQuote.countDocuments({ paymentStatus: "pending", ...createdDateMatch }),
       CustomerShipment.find(createdDateMatch)
         .populate("customer", "name email uniqueId")
         .populate("shipper", "name email uniqueId")
-        .sort({ createdAt: -1 })
-        .limit(6),
-      ShipmentQuote.find({
-        paymentStatus: { $in: ["paid", "pending"] },
-        ...paidQuoteDateMatch,
-      })
-        .populate({
-          path: "shipment",
-          select: "shipmentCode customer pickupLocation deliveryLocation",
-          populate: { path: "customer", select: "name email uniqueId" },
-        })
+        .sort({ createdAt: -1 }).limit(6).lean(),
+      ShipmentQuote.find({ paymentStatus: { $in: ["paid", "pending"] }, ...paidQuoteDateMatch })
+        .populate({ path: "shipment", select: "shipmentCode customer pickupLocation deliveryLocation",
+          populate: { path: "customer", select: "name email uniqueId" } })
         .populate("shipper", "name email uniqueId companyName")
-        .sort({ createdAt: -1 })
-        .limit(6),
-      groupCountsByPeriod(Customer, "createdAt", fromDate, toDate, groupFormat),
-      groupCountsByPeriod(Shipper, "createdAt", fromDate, toDate, groupFormat),
-      groupCountsByPeriod(
-        CustomerShipment,
-        "createdAt",
-        fromDate,
-        toDate,
-        groupFormat
-      ),
-      ShipmentQuote.aggregate([
-        {
-          $match: {
-            paymentStatus: "paid",
-            ...paidQuoteDateMatch,
-          },
-        },
-        {
-          $group: {
-            _id: {
-              $dateToString: {
-                format: groupFormat,
-                date: { $ifNull: ["$paidAt", "$createdAt"] },
-                timezone: "UTC",
-              },
-            },
-            payments: { $sum: "$totalPrice" },
-          },
-        },
-      ]),
+        .sort({ createdAt: -1 }).limit(6).lean(),
       PendingSignup.countDocuments(createdDateMatch),
       PendingSignup.find(createdDateMatch)
         .select("name email role createdAt lastSentAt otpExpiresAt attempts")
-        .sort({ createdAt: -1 })
-        .limit(6),
+        .sort({ createdAt: -1 }).limit(6).lean(),
     ]);
+
+    const totalCustomers = customerMonthly.reduce((sum, row) => sum + row.count, 0);
+    const totalShippers = shipperMonthly.reduce((sum, row) => sum + row.count, 0);
+    let totalShipments = 0, activeShipments = 0, pendingShipments = 0, deliveredShipments = 0;
+    const shipmentMonthlyMap = new Map();
+    for (const row of shipmentGroups) {
+      totalShipments += row.count;
+      if (["assigned", "picked", "in_transit"].includes(row._id.status)) activeShipments += row.count;
+      if (["pending", "open_for_offers"].includes(row._id.status)) pendingShipments += row.count;
+      if (row._id.status === "delivered") deliveredShipments += row.count;
+      shipmentMonthlyMap.set(row._id.period, (shipmentMonthlyMap.get(row._id.period) || 0) + row.count);
+    }
+    const shipmentMonthly = Array.from(shipmentMonthlyMap, ([_id, count]) => ({ _id, count }));
+    const paymentMonthly = paymentGroups;
+    const totalPayments = paymentGroups.reduce((sum, row) => sum + (row.payments || 0), 0);
+    const platformEarnings = paymentGroups.reduce((sum, row) => sum + (row.platformEarnings || 0), 0);
+    const paidTransactions = paymentGroups.reduce((sum, row) => sum + row.count, 0);
 
     const bucketMap = buckets.reduce((acc, bucket) => {
       acc[bucket.key] = bucket;
@@ -359,16 +321,7 @@ exports.getDashboardOverview = async (req, res) => {
       if (bucketMap[key]) bucketMap[key].payments = row.payments || 0;
     });
 
-    const totalPayments = paidQuotes.reduce(
-      (sum, quote) => sum + (quote.totalPrice || 0),
-      0
-    );
-    const platformEarnings = paidQuotes.reduce(
-      (sum, quote) => sum + (quote.platformFee || 0),
-      0
-    );
-
-    return res.status(200).json({
+    return {
       success: true,
       data: {
         totals: {
@@ -378,7 +331,7 @@ exports.getDashboardOverview = async (req, res) => {
           activeShipments,
           pendingShipments,
           deliveredShipments,
-          paidTransactions: paidQuotes.length,
+          paidTransactions,
           pendingPayments,
           pendingSignups: pendingSignupCount,
           totalPayments,
@@ -410,7 +363,22 @@ exports.getDashboardOverview = async (req, res) => {
           pendingSignups,
         },
       },
-    });
+    };
+};
+
+const loadDashboardOverview = require("../../utils/memoizeAsync")(buildDashboardOverview);
+exports.getDashboardOverview = async (req, res) => {
+  const started = performance.now();
+  try {
+    const query = {
+      range: req.query.range || "month", months: req.query.months || 6,
+      startDate: req.query.startDate || "", endDate: req.query.endDate || "",
+    };
+    const key = JSON.stringify([req.admin?.id || req.admin?._id, req.admin?.role, query]);
+    const result = await loadDashboardOverview(key, query);
+    res.setHeader("Server-Timing", `dashboard;dur=${(performance.now() - started).toFixed(1)}`);
+    return res.status(200).json(result);
+
   } catch (error) {
     return res.status(500).json({
       success: false,
