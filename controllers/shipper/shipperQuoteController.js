@@ -812,6 +812,8 @@ exports.addQuote = async (req, res) => {
     
 
     // ----------------- NOTIFICATIONS -----------------
+    // Notifications are non-critical side effects; do not make quote creation wait for SMTP/SMS.
+    setImmediate(() => { (async () => {
     let shipperSettings = await ShipperSettings.findOne({ shipperId });
 
     if (!shipperSettings) {
@@ -917,6 +919,7 @@ exports.addQuote = async (req, res) => {
     }).catch((error) =>
       undefined
     );
+    })().catch(() => undefined); });
 
     return res.status(201).json({
       success: true,
