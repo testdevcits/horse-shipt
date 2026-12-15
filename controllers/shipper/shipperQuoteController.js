@@ -626,6 +626,8 @@ exports.addQuote = async (req, res) => {
     } = req.body;
 
     // ----------------- VALIDATION -----------------
+    const parsedTotalPrice = Number(totalPrice);
+    const parsedCancellationDays = Number(cancellationWindowDays);
     if (
       !shipment ||
       !totalPrice ||
@@ -633,7 +635,9 @@ exports.addQuote = async (req, res) => {
       !paymentDue ||
       cancellationWindowDays === undefined ||
       cancellationWindowDays === null ||
-      isNaN(Number(cancellationWindowDays))
+      !Number.isFinite(parsedTotalPrice) || parsedTotalPrice <= 0 || parsedTotalPrice > 10000 ||
+      !/^\d+(\.\d{1,2})?$/.test(String(totalPrice)) ||
+      !Number.isInteger(parsedCancellationDays) || parsedCancellationDays < 0 || parsedCancellationDays > 99
     ) {
       return res.status(400).json({
         success: false,
