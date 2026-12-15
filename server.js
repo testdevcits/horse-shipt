@@ -30,7 +30,9 @@ dotenv.config({ path: ".env" });
 // -------------------------
 connectDB().then(() => {
   if (!process.env.VERCEL) {
-    require("./utils/trialReminderService").scheduleTrialReminders();
+    if (process.env.EMAIL_DELIVERY_MODE !== "queue") {
+      require("./utils/trialReminderService").scheduleTrialReminders();
+    }
   }
 });
 scheduleStripeAdminAuditLogCleanup();
@@ -264,6 +266,10 @@ app.get("/api/internal/trial-reminders", async (req, res) => {
   if (!process.env.CRON_SECRET ||
       req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) {
     return res.status(401).json({ success: false });
+  }
+  if (process.env.EMAIL_DELIVERY_MODE === "queue") {
+    const result = await require("./jobs/emailJobs").enqueueTrialReminders();
+    return res.json({ success: true, ...result });
   }
   await connectDB();
   await require("./utils/trialReminderService").runTrialReminders();

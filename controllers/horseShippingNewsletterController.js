@@ -1,3 +1,4 @@
+const { searchPattern } = require("../utils/searchValidation");
 // controllers/horseShippingNewsletterController.js
 
 const HorseShippingNewsletter = require("../models/Newsletter");
@@ -164,14 +165,15 @@ exports.verifyEmail = async (req, res) => {
 // ================= Get All Subscribers =================
 exports.getAllSubscribers = async (req, res) => {
   try {
+    const pattern = searchPattern(req.query.search);
     const { page, limit, skip } = buildPagination(req.query);
-    const { search, status } = req.query;
+    const { status } = req.query;
     const filter = {};
 
     if (status === "verified") filter.isVerified = true;
     if (status === "unverified") filter.isVerified = false;
-    if (search) {
-      filter.email = { $regex: String(search).trim(), $options: "i" };
+    if (pattern) {
+      filter.email = { $regex: pattern, $options: "i" };
     }
 
     const [users, total, totalSubscribers, verifiedSubscribers] =
@@ -204,6 +206,7 @@ exports.getAllSubscribers = async (req, res) => {
       },
     });
   } catch (error) {
+      if (error.status === 400) return res.status(400).json({ success: false, message: error.message, errors: error.errors });
     
     return errorResponse(res, 500, generalResponse.SERVER_ERROR, {
       error: error.message,

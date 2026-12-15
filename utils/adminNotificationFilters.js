@@ -1,14 +1,20 @@
 const mongoose = require('mongoose');
-const literal = text => String(text).slice(0, 200).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const { normalizeSearch, escapeSearch } = require('./searchValidation');
+const literal = escapeSearch;
 function buildNotificationFilter(params = {}, customerIds = []) {
   const query = {};
+  const search = normalizeSearch(params.search);
+  const customer = normalizeSearch(params.customer, "customer");
   const and = [];
   if (['customer', 'shipper', 'admin', 'super-admin'].includes(params.role)) query.role = params.role;
   if (params.status === 'read') query.read = true;
   if (params.status === 'unread') query.read = false;
-  for (const key of ['event', 'type']) if (typeof params[key] === 'string' && params[key].trim()) query[key] = params[key].trim().slice(0, 200);
-  if (typeof params.search === 'string' && params.search.trim()) {
-    const regex = new RegExp(literal(params.search.trim()), 'i');
+  for (const key of ['event', 'type']) {
+    const value = normalizeSearch(params[key], key);
+    if (value) query[key] = value;
+  }
+  if (search) {
+    const regex = new RegExp(literal(search), 'i');
     and.push({ $or: ['title', 'message', 'event', 'type'].map(key => ({ [key]: regex })) });
   }
   const dates = {};
@@ -25,7 +31,7 @@ function buildNotificationFilter(params = {}, customerIds = []) {
     const error = new Error('Start date must be on or before end date.'); error.status = 400; throw error;
   }
   if (Object.keys(dates).length) query.createdAt = dates;
-  if (typeof params.customer === 'string' && params.customer.trim()) {
+  if (customer) {
     const ids = customerIds.flatMap(id => {
       const value = String(id); return mongoose.isValidObjectId(value) ? [value, new mongoose.Types.ObjectId(value)] : [value];
     });

@@ -1,6 +1,8 @@
 const nodemailer = require("nodemailer");
 const { randomUUID } = require("crypto");
 const { baseTemplate, escapeHtml } = require("./mailTemplates/baseTemplate");
+const { queueEnabled } = require("../jobs/config");
+const { enqueueEmail } = require("../jobs/emailJobs");
 
 // -------------------- TRANSPORTER (USE WORKING SMTP CONFIG) --------------------
 const transporter = nodemailer.createTransport({
@@ -16,7 +18,7 @@ const transporter = nodemailer.createTransport({
 // -------------------- DEBUG --------------------
 
 // -------------------- VERIFY CONNECTION --------------------
-transporter.verify((error) => {
+if (!queueEnabled()) transporter.verify((error) => {
   if (error) {
     
   } else {
@@ -31,7 +33,7 @@ exports.sendOtpMail = async (email, otp) => {
   const maskedEmail = String(email).replace(/^([^@])[^@]*@/, "$1***@");
   
   try {
-    const result = await transporter.sendMail({
+    const mail = {
       from:
         process.env.EMAIL_FROM || `"HorseShipt" <${process.env.EMAIL_USER}>`,
       to: email,
@@ -46,7 +48,9 @@ exports.sendOtpMail = async (email, otp) => {
         `,
         note: "If you did not request this, you can safely ignore this email.",
       }),
-    });
+    };
+    if (queueEnabled()) return await enqueueEmail(mail, { category: "otp", expiresAt: Date.now() + 5 * 60 * 1000, latestKey: `signup:${String(email).toLowerCase()}` });
+    const result = await transporter.sendMail(mail);
     
   } catch (error) {
     
@@ -57,7 +61,7 @@ exports.sendOtpMail = async (email, otp) => {
 // -------------------- SEND PASSWORD RESET OTP MAIL --------------------
 exports.sendPasswordResetOtpMail = async (email, otp) => {
   try {
-    await transporter.sendMail({
+    const mail = {
       from:
         process.env.EMAIL_FROM || `"HorseShipt" <${process.env.EMAIL_USER}>`,
       to: email,
@@ -72,7 +76,9 @@ exports.sendPasswordResetOtpMail = async (email, otp) => {
         `,
         note: "If you did not request this, you can safely ignore this email.",
       }),
-    });
+    };
+    if (queueEnabled()) return await enqueueEmail(mail, { category: "otp", expiresAt: Date.now() + 5 * 60 * 1000, latestKey: `password-reset:${String(email).toLowerCase()}` });
+    await transporter.sendMail(mail);
   } catch (error) {
     
     throw error;

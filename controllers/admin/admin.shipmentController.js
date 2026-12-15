@@ -1,3 +1,4 @@
+const { searchPattern } = require("../../utils/searchValidation");
 const { apiResponse } = require("../../responses/api.response");
 const CustomerShipment = require("../../models/customer/CustomerShipment");
 const ShipmentQuote = require("../../models/shipper/ShipmentQuote");
@@ -16,18 +17,19 @@ const populateShipment = (query) =>
 
 exports.getAllShipments = async (req, res) => {
   try {
+    const pattern = searchPattern(req.query.search);
     const { page, limit, skip } = buildPagination(req.query);
-    const { status, shipper, customer, search } = req.query;
+    const { status, shipper, customer } = req.query;
     const filter = {};
 
     if (status) filter.status = status;
     if (shipper) filter.shipper = shipper;
     if (customer) filter.customer = customer;
-    if (search) {
+    if (pattern) {
       filter.$or = [
-        { shipmentCode: { $regex: search, $options: "i" } },
-        { pickupLocation: { $regex: search, $options: "i" } },
-        { deliveryLocation: { $regex: search, $options: "i" } },
+        { shipmentCode: { $regex: pattern, $options: "i" } },
+        { pickupLocation: { $regex: pattern, $options: "i" } },
+        { deliveryLocation: { $regex: pattern, $options: "i" } },
       ];
     }
 
@@ -43,6 +45,7 @@ exports.getAllShipments = async (req, res) => {
 
     return sendPaginated(res, { data: shipments, total, page, limit });
   } catch (error) {
+      if (error.status === 400) return res.status(400).json({ success: false, message: error.message, errors: error.errors });
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };

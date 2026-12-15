@@ -1,3 +1,4 @@
+const { searchPattern } = require("../../utils/searchValidation");
 const { apiResponse } = require("../../responses/api.response");
 const HorseAdmin = require("../../models/admin/Admin");
 const jwt = require("jsonwebtoken");
@@ -331,18 +332,19 @@ exports.getAdminProfile = async (req, res, next) => {
 // =================================================
 exports.listAdmins = async (req, res, next) => {
   try {
+    const pattern = searchPattern(req.query.search);
     if (!ensureSuperAdmin(req, res)) return;
 
     const page = Math.max(parseInt(req.query.page || "1", 10), 1);
     const limit = Math.min(Math.max(parseInt(req.query.limit || "10", 10), 1), 50);
-    const search = String(req.query.search || "").trim();
+    
     const status = String(req.query.status || "").trim();
 
     const query = {};
-    if (search) {
+    if (pattern) {
       query.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } },
+        { name: { $regex: pattern, $options: "i" } },
+        { email: { $regex: pattern, $options: "i" } },
       ];
     }
     if (status === "active") query.isActive = true;
@@ -367,6 +369,7 @@ exports.listAdmins = async (req, res, next) => {
       },
     });
   } catch (error) {
+      if (error.status === 400) return res.status(400).json({ success: false, message: error.message, errors: error.errors });
     next(error);
   }
 };

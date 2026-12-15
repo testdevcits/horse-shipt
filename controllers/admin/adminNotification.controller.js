@@ -1,3 +1,4 @@
+const { normalizeSearch } = require("../../utils/searchValidation");
 const HorseAdmin = require("../../models/admin/Admin");
 const Customer = require("../../models/customer/customerModel");
 const { categories, normalizePreferences, validatePreferences } = require("../../utils/adminNotificationPolicy");
@@ -136,6 +137,11 @@ exports.updateNotificationSettings = async (req, res) => {
 
 exports.getNotifications = async (req, res) => {
   try {
+    const customerSearch = normalizeSearch(req.query.customer, "customer");
+    // Validate before settings/customer database reads, including socket requests.
+    normalizeSearch(req.query.search);
+    normalizeSearch(req.query.event, "event");
+    normalizeSearch(req.query.type, "type");
     const settings = await getAdminSettings();
     const notificationEnabled = settings.notifications?.inApp !== false;
 
@@ -158,8 +164,8 @@ exports.getNotifications = async (req, res) => {
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 100);
     const skip = (page - 1) * limit;
     let customerIds = [];
-    if (typeof req.query.customer === 'string' && req.query.customer.trim()) {
-      const search = req.query.customer.trim();
+    if (customerSearch) {
+      const search = customerSearch;
       const pattern = new RegExp(literal(search), 'i');
       const filter = { $or: [{ name: pattern }, { email: pattern }, ...(mongoose.isValidObjectId(search) ? [{ _id: search }] : [])] };
       customerIds = (await Customer.find(filter).select('_id').limit(100).lean()).map(c => c._id);

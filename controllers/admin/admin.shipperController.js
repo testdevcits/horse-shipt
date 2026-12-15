@@ -1,3 +1,4 @@
+const { searchPattern } = require("../../utils/searchValidation");
 const { apiResponse } = require("../../responses/api.response");
 const Stripe = require("stripe");
 const Shipper = require("../../models/shipper/shipperModel");
@@ -128,18 +129,19 @@ const enrichPayoutHistory = async (quotes = []) =>
 // ================================
 exports.getAllShippers = async (req, res) => {
   try {
+    const pattern = searchPattern(req.query.search);
     const { page, limit, skip } = buildPagination(req.query);
-    const { search, status } = req.query;
+    const { status } = req.query;
     const filter = {};
 
     if (status === "active") filter.isActive = true;
     if (status === "inactive") filter.isActive = false;
-    if (search) {
+    if (pattern) {
       filter.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } },
-        { mobile: { $regex: search, $options: "i" } },
-        { uniqueId: { $regex: search, $options: "i" } },
+        { name: { $regex: pattern, $options: "i" } },
+        { email: { $regex: pattern, $options: "i" } },
+        { mobile: { $regex: pattern, $options: "i" } },
+        { uniqueId: { $regex: pattern, $options: "i" } },
       ];
     }
 
@@ -165,6 +167,7 @@ exports.getAllShippers = async (req, res) => {
 
     return sendPaginated(res, { data: shippersWithSubscriptions, total, page, limit });
   } catch (error) {
+      if (error.status === 400) return res.status(400).json({ success: false, message: error.message, errors: error.errors });
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };

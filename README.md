@@ -37,3 +37,16 @@ Deploy the backend, admin application and customer/shipper frontend together. Mo
 Email opt-outs leave in-app records intact; the existing global in-app and email switches remain authoritative. Password-reset/OTP email paths are unchanged. Missing preferences retain existing delivery defaults. Where a shared address previously replaced account inboxes, existing admins keep that routing until saving personal preferences explicitly opts their account inbox into personal delivery. A shared inbox has independent category preferences and an enable switch. If its address belongs to an active admin account, that account's personal preferences take precedence, avoiding duplicate email and opt-out bypass. Clear the shared address to stop shared copies.
 
 Deploy the backend and admin application together. No data backfill is required. Existing notifications remain filterable, but customer matching depends on the customer identity recorded with the event. Run `node tests/adminNotificationPreferences.test.js`; tests use isolated adapters and never send live email or execute real payouts.
+# Background jobs
+
+Email OTP/password-reset delivery and trial reminders support a separate BullMQ worker. Keep the API and worker pointed at the same Redis instance and use the same 32-byte encryption key:
+
+```env
+EMAIL_DELIVERY_MODE=queue
+JOBS_REDIS_URL=redis://:password@host:6379/1
+JOBS_PAYLOAD_KEY=<base64 output of: openssl rand -base64 32>
+OTP_WORKER_CONCURRENCY=10
+EMAIL_WORKER_CONCURRENCY=10
+```
+
+Run the API and worker as separate processes (`npm start` and `npm run worker`). The worker owns trial-reminder scheduling in queue mode. If queue mode is disabled, email remains inline for local development.

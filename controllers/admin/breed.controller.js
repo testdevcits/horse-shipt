@@ -1,3 +1,4 @@
+const { searchPattern } = require("../../utils/searchValidation");
 const { apiResponse } = require("../../responses/api.response");
 const Breed = require("../../models/admin/Breed");
 
@@ -135,9 +136,10 @@ const createBreed = async (req, res) => {
  */
 const getBreeds = async (req, res) => {
   try {
+    const pattern = searchPattern(req.query.search);
     await ensureDefaultBreeds();
 
-    let { page = 1, limit = 10, showInactive = false, status, search = "" } = req.query;
+    let { page = 1, limit = 10, showInactive = false, status } = req.query;
     page = Math.max(1, parseInt(page, 10) || 1);
     limit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
 
@@ -145,8 +147,8 @@ const getBreeds = async (req, res) => {
     if (status === "active") filter.isActive = true;
     else if (status === "inactive") filter.isActive = false;
     else if (status !== "all" && showInactive !== "true") filter.isActive = true;
-    const query = search.trim();
-    if (query) filter.name = { $regex: escapeRegExp(query), $options: "i" };
+    const query = pattern;
+    if (query) filter.name = { $regex: query, $options: "i" };
 
     const total = await Breed.countDocuments(filter);
 
@@ -176,6 +178,7 @@ const getBreeds = async (req, res) => {
       data: breeds,
     });
   } catch (error) {
+      if (error.status === 400) return res.status(400).json({ success: false, message: error.message, errors: error.errors });
     
     return res.status(500).json({ message: apiResponse.SERVER_ERROR });
   }

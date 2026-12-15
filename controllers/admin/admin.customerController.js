@@ -1,3 +1,4 @@
+const { searchPattern } = require("../../utils/searchValidation");
 const { apiResponse } = require("../../responses/api.response");
 const Customer = require("../../models/customer/customerModel");
 const CustomerPayment = require("../../models/customer/CustomerPaymentModel");
@@ -22,18 +23,19 @@ const redactPaymentSecret = (payment) => {
 
 exports.getAllCustomers = async (req, res) => {
   try {
+    const pattern = searchPattern(req.query.search);
     const { page, limit, skip } = buildPagination(req.query);
-    const { search, status } = req.query;
+    const { status } = req.query;
     const filter = {};
 
     if (status === "active") filter.isActive = true;
     if (status === "inactive") filter.isActive = false;
-    if (search) {
+    if (pattern) {
       filter.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } },
-        { phone: { $regex: search, $options: "i" } },
-        { uniqueId: { $regex: search, $options: "i" } },
+        { name: { $regex: pattern, $options: "i" } },
+        { email: { $regex: pattern, $options: "i" } },
+        { phone: { $regex: pattern, $options: "i" } },
+        { uniqueId: { $regex: pattern, $options: "i" } },
       ];
     }
 
@@ -48,6 +50,7 @@ exports.getAllCustomers = async (req, res) => {
 
     return sendPaginated(res, { data: customers, total, page, limit });
   } catch (error) {
+      if (error.status === 400) return res.status(400).json({ success: false, message: error.message, errors: error.errors });
     res.status(500).json({ success: false, message: apiResponse.SERVER_ERROR_2 });
   }
 };

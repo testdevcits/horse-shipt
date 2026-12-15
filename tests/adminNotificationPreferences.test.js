@@ -128,6 +128,7 @@ test('notification controller applies filters, returns facets and does not mark 
   let queried;
   const context = { exports: {}, console,
     getAdminSettings: async () => ({ notifications: { inApp: true } }),
+    normalizeSearch: require("../utils/searchValidation").normalizeSearch,
     buildNotificationFilter, literal: require('../utils/adminNotificationFilters').literal,
     mongoose: require('mongoose'),
     Customer: { find: () => ({ select: () => ({ limit: () => ({ lean: async () => [{ _id: '507f1f77bcf86cd799439011' }] }) }) }) },

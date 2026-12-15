@@ -1,3 +1,4 @@
+const { searchPattern } = require("../../utils/searchValidation");
 const { apiResponse } = require("../../responses/api.response");
 const HorseColor = require("../../models/admin/HorseColor");
 const HorseSex = require("../../models/admin/HorseSex");
@@ -130,9 +131,10 @@ const makeAttributeController = ({ Model, singular, defaultItems, otherNames = [
 
   const list = async (req, res) => {
     try {
+    const pattern = searchPattern(req.query.search);
       await ensureDefaults();
 
-      let { page = 1, limit = 10, showInactive = false, status, search = "" } = req.query;
+      let { page = 1, limit = 10, showInactive = false, status } = req.query;
       page = Math.max(1, parseInt(page, 10) || 1);
       limit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
 
@@ -140,8 +142,8 @@ const makeAttributeController = ({ Model, singular, defaultItems, otherNames = [
       if (status === "active") filter.isActive = true;
       else if (status === "inactive") filter.isActive = false;
       else if (status !== "all" && showInactive !== "true") filter.isActive = true;
-      const query = search.trim();
-      if (query) filter.name = { $regex: escapeRegExp(query), $options: "i" };
+      const query = pattern;
+      if (query) filter.name = { $regex: query, $options: "i" };
       const total = await Model.countDocuments(filter);
       const items = await Model.find(filter)
         .sort({ name: 1 })
@@ -168,6 +170,7 @@ const makeAttributeController = ({ Model, singular, defaultItems, otherNames = [
         data: items,
       });
     } catch (error) {
+      if (error.status === 400) return res.status(400).json({ success: false, message: error.message, errors: error.errors });
       
       return res.status(500).json({ message: apiResponse.SERVER_ERROR });
     }

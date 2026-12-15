@@ -1,3 +1,4 @@
+const { searchPattern } = require("../../utils/searchValidation");
 const SupportTicket = require("../../models/common/SupportTicket");
 const { sendAdminNotification } = require("../../utils/adminNotifications");
 const mongoose = require("mongoose");
@@ -203,17 +204,18 @@ exports.addSupportMessage = (role) => async (req, res) => {
 
 exports.getAdminSupportTickets = async (req, res) => {
   try {
+    const pattern = searchPattern(req.query.search);
     const { page, limit, skip } = buildPagination(req.query);
-    const { role = "shipper", status, search } = req.query;
+    const { role = "shipper", status } = req.query;
     const filter = {};
 
     if (["customer", "shipper"].includes(role)) filter.requesterRole = role;
     if (["open", "in_progress", "resolved"].includes(status)) filter.status = status;
-    if (search) {
+    if (pattern) {
       filter.$or = [
-        { subject: { $regex: search, $options: "i" } },
-        { category: { $regex: search, $options: "i" } },
-        { "messages.message": { $regex: search, $options: "i" } },
+        { subject: { $regex: pattern, $options: "i" } },
+        { category: { $regex: pattern, $options: "i" } },
+        { "messages.message": { $regex: pattern, $options: "i" } },
       ];
     }
 
@@ -240,6 +242,7 @@ exports.getAdminSupportTickets = async (req, res) => {
       },
     });
   } catch (error) {
+      if (error.status === 400) return res.status(400).json({ success: false, message: error.message, errors: error.errors });
     return res.status(500).json({
       success: false,
       message: "Failed to fetch support tickets",
