@@ -1,3 +1,4 @@
+const { termsConditionCache } = require("../../utils/legalResponseCache");
 const express = require("express");
 const router = express.Router();
 const adminAuth = require("../../middleware/admin/adminAuth");
@@ -18,6 +19,6 @@ router.patch(
 );
 
 // Public Active Terms
-router.get("/active", termsController.getActiveTermsCondition);
+router.get("/active", termsConditionCache, termsController.getActiveTermsCondition);
 
 module.exports = router;

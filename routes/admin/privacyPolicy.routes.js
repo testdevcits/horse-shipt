@@ -1,3 +1,4 @@
+const { privacyPolicyCache } = require("../../utils/legalResponseCache");
 const express = require("express");
 const router = express.Router();
 const adminAuth = require("../../middleware/admin/adminAuth");
@@ -24,6 +25,6 @@ router.patch(
 );
 
 // Public Active Policy
-router.get("/active", privacyController.getActivePrivacyPolicy);
+router.get("/active", privacyPolicyCache, privacyController.getActivePrivacyPolicy);
 
 module.exports = router;

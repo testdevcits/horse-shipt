@@ -52,3 +52,18 @@ test("keeps separate route caches isolated", () => {
   social({}, response(), () => { called = true; });
   assert.equal(called, true);
 });
+
+test("clears a cached legal document after an admin mutation", () => {
+  const cache = publicResponseCache();
+  const first = response();
+  cache({}, first, () => first.json({ success: true, data: "old content" }));
+  cache.clear();
+  const next = response();
+  let called = false;
+  cache({}, next, () => {
+    called = true;
+    next.json({ success: true, data: "updated content" });
+  });
+  assert.equal(called, true);
+  assert.equal(next.body.data, "updated content");
+});

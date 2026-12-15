@@ -20,4 +20,6 @@ const PrivacyPolicySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+PrivacyPolicySchema.index({ isActive: 1, createdAt: -1 });
+
 module.exports = mongoose.model("PrivacyPolicy", PrivacyPolicySchema);

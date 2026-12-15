@@ -21,4 +21,6 @@ const TermsConditionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+TermsConditionSchema.index({ isActive: 1, createdAt: -1 });
+
 module.exports = mongoose.model("TermsCondition", TermsConditionSchema);

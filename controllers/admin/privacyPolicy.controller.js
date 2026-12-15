@@ -1,3 +1,4 @@
+const { privacyPolicyCache } = require("../../utils/legalResponseCache");
 const { apiResponse } = require("../../responses/api.response");
 const PrivacyPolicy = require("../../models/admin/PrivacyPolicy");
 
@@ -27,6 +28,7 @@ const createPrivacyPolicy = async (req, res) => {
       content: content.trim(),
     });
 
+    privacyPolicyCache.clear();
     return res.status(201).json({
       success: true,
       message: apiResponse.PRIVACY_POLICY_CREATED_SUCCESSFULLY,
@@ -87,7 +89,7 @@ const getActivePrivacyPolicy = async (req, res) => {
     // Find all active policies, latest first
     const policies = await PrivacyPolicy.find({ isActive: true }).sort({
       createdAt: -1,
-    });
+    }).lean();
 
     if (!policies || policies.length === 0) {
       return res.status(404).json({
@@ -132,6 +134,7 @@ const updatePrivacyPolicy = async (req, res) => {
 
     await policy.save();
 
+    privacyPolicyCache.clear();
     return res.status(200).json({
       success: true,
       message: apiResponse.PRIVACY_POLICY_UPDATED_SUCCESSFULLY,
@@ -160,6 +163,7 @@ const deletePrivacyPolicy = async (req, res) => {
       });
     }
 
+    privacyPolicyCache.clear();
     return res.status(200).json({
       success: true,
       message: apiResponse.PRIVACY_POLICY_PERMANENTLY_DELETED_SUCCESSFULLY,
@@ -199,6 +203,7 @@ const updatePrivacyPolicyStatus = async (req, res) => {
     policy.isActive = isActive;
     await policy.save();
 
+    privacyPolicyCache.clear();
     return res.status(200).json({
       success: true,
       message: `Privacy Policy ${

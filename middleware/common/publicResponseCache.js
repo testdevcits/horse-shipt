@@ -13,7 +13,7 @@ const publicResponseCache = ({ ttlSeconds = 60, now = Date.now } = {}) => {
     );
   };
 
-  return (_req, res, next) => {
+  const middleware = (_req, res, next) => {
     if (cached && cached.expiresAt > now()) {
       setPublicHeaders(res, Math.max(1, Math.floor((cached.expiresAt - now()) / 1000)));
       return res.status(200).json(cached.body);
@@ -29,6 +29,9 @@ const publicResponseCache = ({ ttlSeconds = 60, now = Date.now } = {}) => {
     };
     return next();
   };
+
+  middleware.clear = () => { cached = null; };
+  return middleware;
 };
 
 module.exports = publicResponseCache;

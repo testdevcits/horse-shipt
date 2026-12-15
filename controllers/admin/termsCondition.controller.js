@@ -1,3 +1,4 @@
+const { termsConditionCache } = require("../../utils/legalResponseCache");
 const { apiResponse } = require("../../responses/api.response");
 const TermsCondition = require("../../models/admin/TermsCondition");
 
@@ -27,6 +28,7 @@ const createTermsCondition = async (req, res) => {
       content: content.trim(),
     });
 
+    termsConditionCache.clear();
     return res.status(201).json({
       success: true,
       message: apiResponse.TERMS_CONDITIONS_CREATED_SUCCESSFULLY,
@@ -85,7 +87,7 @@ const getActiveTermsCondition = async (req, res) => {
   try {
     const terms = await TermsCondition.find({ isActive: true }).sort({
       createdAt: 1,
-    });
+    }).lean();
 
     if (!terms || terms.length === 0) {
       return res.status(404).json({
@@ -129,6 +131,7 @@ const updateTermsCondition = async (req, res) => {
 
     await terms.save();
 
+    termsConditionCache.clear();
     return res.status(200).json({
       success: true,
       message: apiResponse.TERMS_CONDITIONS_UPDATED_SUCCESSFULLY,
@@ -160,6 +163,7 @@ const deleteTermsCondition = async (req, res) => {
     terms.isActive = false;
     await terms.save();
 
+    termsConditionCache.clear();
     return res.status(200).json({
       success: true,
       message: apiResponse.TERMS_CONDITIONS_DELETED_SUCCESSFULLY,
@@ -199,6 +203,7 @@ const updateTermsConditionStatus = async (req, res) => {
     terms.isActive = isActive;
     await terms.save();
 
+    termsConditionCache.clear();
     return res.status(200).json({
       success: true,
       message: `Terms & Conditions ${
