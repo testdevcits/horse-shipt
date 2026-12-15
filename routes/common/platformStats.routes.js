@@ -1,10 +1,11 @@
 const express = require("express");
+const publicResponseCache = require("../../middleware/common/publicResponseCache");
 const Customer = require("../../models/customer/customerModel");
 const Shipper = require("../../models/shipper/shipperModel");
 
 const router = express.Router();
 
-router.get("/", async (_req, res) => {
+router.get("/", publicResponseCache({ ttlSeconds: 60 }), async (_req, res) => {
   try {
     const [customers, shippers] = await Promise.all([
       Customer.countDocuments({ isActive: true }),
