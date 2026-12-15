@@ -277,6 +277,7 @@ exports.getRoomMessages = async (req, res) => {
   const trace = traceChatRequest(req, res, "getRoomMessages");
   try {
     const { roomId } = req.params;
+    const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 100, 1), 200);
     const room = await ensureRoomParticipant({
       roomId,
       userId: req.user._id,
@@ -303,15 +304,17 @@ exports.getRoomMessages = async (req, res) => {
     const driverParticipant = room.participants.find((participant) => participant.role === "driver" && participant.userId.toString() === req.user._id.toString());
     const messageQuery = { chatRoom: { $in: relatedRoomIds } };
     if (driverParticipant?.joinedAt) messageQuery.createdAt = { $gte: driverParticipant.joinedAt };
-    const messages = await Message.find(messageQuery).sort({
-      createdAt: 1,
-    });
+    const messages = await Message.find(messageQuery)
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .lean();
+    messages.reverse();
 
     trace("history.loaded", { count: messages.length });
     return res.status(200).json({
       success: true,
       messages: messages.map((message) => ({
-        ...message.toObject(),
+        ...message,
         chatRoom: roomId,
       })),
     });
