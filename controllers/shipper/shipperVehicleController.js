@@ -30,7 +30,8 @@ exports.addVehicle = async (req, res) => {
       vinNumber,
     } = req.body;
 
-    if (!vehicleType || !vehicleNumber || !numberOfStalls || !stallSize) {
+    const parsedStalls = Number(numberOfStalls);
+    if (!vehicleType || !vehicleNumber || !Number.isInteger(parsedStalls) || parsedStalls < 1 || parsedStalls > 99 || !stallSize) {
       return res.status(400).json({
         success: false,
         message: VEHICLE_MESSAGES.REQUIRED_FIELDS,
@@ -84,7 +85,7 @@ exports.addVehicle = async (req, res) => {
       vehicleType,
       vehicleNumber: vehicleNumber.trim().toUpperCase(),
       trailerType,
-      numberOfStalls,
+      numberOfStalls: parsedStalls,
       stallSize,
       notes,
       vinNumber: vinNumber ? vinNumber.trim().toUpperCase() : null,
@@ -197,7 +198,13 @@ exports.updateVehicle = async (req, res) => {
     }
 
     if (trailerType) vehicle.trailerType = trailerType;
-    if (numberOfStalls) vehicle.numberOfStalls = numberOfStalls;
+    if (numberOfStalls !== undefined) {
+      const parsedStalls = Number(numberOfStalls);
+      if (!Number.isInteger(parsedStalls) || parsedStalls < 1 || parsedStalls > 99) {
+        return res.status(400).json({ success: false, message: "Number of stalls must be a whole number between 1 and 99" });
+      }
+      vehicle.numberOfStalls = parsedStalls;
+    }
     if (stallSize) vehicle.stallSize = stallSize;
     if (notes) vehicle.notes = notes;
 
