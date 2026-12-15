@@ -155,7 +155,7 @@ const attachQuestionSummary = async (shipments) => {
 
   if (!shipmentIds.length) return plainShipments;
 
-  const questionCounts = await ShipmentQuestion.aggregate([
+  const [questionCounts, quoteCounts] = await Promise.all([ShipmentQuestion.aggregate([
     { $match: { shipmentId: { $in: shipmentIds } } },
     {
       $group: {
@@ -183,7 +183,10 @@ const attachQuestionSummary = async (shipments) => {
         },
       },
     },
-  ]);
+  ]), ShipmentQuote.aggregate([
+    { $match: { shipment: { $in: shipmentIds } } },
+    { $group: { _id: "$shipment", total: { $sum: 1 }, pending: { $sum: { $cond: [{ $eq: ["$status", "pending"] }, 1, 0] } } } },
+  ])]);
 
   const summaryByShipment = questionCounts.reduce((acc, item) => {
     acc[item._id.toString()] = {
@@ -192,6 +195,10 @@ const attachQuestionSummary = async (shipments) => {
       answered: item.answered || 0,
       unreadForCustomer: item.unreadForCustomer || 0,
     };
+    return acc;
+  }, {});
+  const quoteSummaryByShipment = quoteCounts.reduce((acc, item) => {
+    acc[item._id.toString()] = { total: item.total || 0, pending: item.pending || 0 };
     return acc;
   }, {});
 
@@ -203,6 +210,7 @@ const attachQuestionSummary = async (shipments) => {
       answered: 0,
       unreadForCustomer: 0,
     },
+    quoteSummary: quoteSummaryByShipment[shipment._id.toString()] || { total: 0, pending: 0 },
   }));
 };
 
