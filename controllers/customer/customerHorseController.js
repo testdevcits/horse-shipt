@@ -106,30 +106,35 @@ const buildHorseMedia = async (files = [], existingHorse = null) => {
   const photoFile = getFileByField(files, "photo");
   const cogginsFile = getFileByField(files, "coggins");
   const healthCertificateFile = getFileByField(files, "healthCertificate");
+  const otherFile = getFileByField(files, "otherDocuments") || getFileByField(files, "other");
 
   if (photoFile) {
     const photo = await uploadHorsePhoto(photoFile);
     if (photo) {
-      await deleteCloudinaryAsset(existingHorse?.photo, "image");
       media.photo = photo;
     }
   }
 
-  if (cogginsFile || healthCertificateFile) {
+  if (cogginsFile || healthCertificateFile || otherFile) {
     media.documents = { ...(existingHorse?.documents?.toObject?.() || existingHorse?.documents || {}) };
   }
 
-  if (cogginsFile) {
-    const coggins = await uploadHorseDocument(cogginsFile);
-    await deleteCloudinaryAsset(existingHorse?.documents?.coggins, "raw");
-    media.documents.coggins = coggins;
-  }
+  const [coggins, healthCertificate, other] = await Promise.all([
+    cogginsFile ? uploadHorseDocument(cogginsFile) : null,
+    healthCertificateFile ? uploadHorseDocument(healthCertificateFile) : null,
+    otherFile ? uploadHorseDocument(otherFile) : null,
+  ]);
+  if (coggins) media.documents.coggins = coggins;
+  if (healthCertificate) media.documents.healthCertificate = healthCertificate;
+  if (other) media.documents.other = other;
 
-  if (healthCertificateFile) {
-    const healthCertificate = await uploadHorseDocument(healthCertificateFile);
-    await deleteCloudinaryAsset(existingHorse?.documents?.healthCertificate, "raw");
-    media.documents.healthCertificate = healthCertificate;
-  }
+  // Cleanup old assets asynchronously; the update response need not wait for deletion.
+  const cleanup = [];
+  if (media.photo && existingHorse?.photo?.public_id) cleanup.push(deleteCloudinaryAsset(existingHorse.photo, "image"));
+  if (coggins && existingHorse?.documents?.coggins?.public_id) cleanup.push(deleteCloudinaryAsset(existingHorse.documents.coggins, "raw"));
+  if (healthCertificate && existingHorse?.documents?.healthCertificate?.public_id) cleanup.push(deleteCloudinaryAsset(existingHorse.documents.healthCertificate, "raw"));
+  if (other && existingHorse?.documents?.other?.public_id) cleanup.push(deleteCloudinaryAsset(existingHorse.documents.other, "raw"));
+  if (cleanup.length) Promise.allSettled(cleanup).catch(() => {});
 
   return media;
 };

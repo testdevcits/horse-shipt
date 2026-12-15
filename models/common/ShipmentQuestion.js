@@ -77,6 +77,8 @@ const shipmentQuestionSchema = new mongoose.Schema(
 // ================= INDEXES =================
 
 shipmentQuestionSchema.index({ shipmentId: 1, shipperId: 1 }, { unique: true });
+shipmentQuestionSchema.index({ shipmentId: 1, status: 1, createdAt: -1 });
+shipmentQuestionSchema.index({ shipmentId: 1, customerId: 1, status: 1 });
 
 // ================= VALIDATION =================
 

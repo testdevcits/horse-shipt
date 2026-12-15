@@ -208,31 +208,17 @@ exports.getShipmentQuestions = async (req, res) => {
         });
       }
 
-      answeredQuestions = await ShipmentQuestion.find({
-        shipmentId,
-        status: "answered",
-      })
+      const customerQuestions = await ShipmentQuestion.find({ shipmentId })
         .populate({
           path: "shipperId",
           select: "name companyName",
           options: { strictPopulate: false }, // safe populate
         })
-        .sort({ createdAt: -1 })
-        .lean();
+        .sort({ createdAt: -1 }).lean();
+      answeredQuestions = customerQuestions.filter((question) => question.status === "answered");
+      pendingQuestions = customerQuestions.filter((question) => question.status === "pending");
 
-      pendingQuestions = await ShipmentQuestion.find({
-        shipmentId,
-        status: "pending",
-      })
-        .populate({
-          path: "shipperId",
-          select: "name companyName",
-          options: { strictPopulate: false },
-        })
-        .sort({ createdAt: -1 })
-        .lean();
-
-      await ShipmentQuestion.updateMany(
+      ShipmentQuestion.updateMany(
         {
           shipmentId,
           customerId: userId,
@@ -240,23 +226,16 @@ exports.getShipmentQuestions = async (req, res) => {
           readByCustomerAt: null,
         },
         { $set: { readByCustomerAt: new Date() } }
-      );
+      ).catch(() => {});
     }
     // ================= SHIPPER VIEW =================
     else {
-      answeredQuestions = await ShipmentQuestion.find({
-        shipmentId,
-        shipperId: userId,
-        status: "answered",
-      }).sort({ createdAt: -1 });
+      const shipperQuestions = await ShipmentQuestion.find({ shipmentId, shipperId: userId })
+        .sort({ createdAt: -1 }).lean();
+      answeredQuestions = shipperQuestions.filter((question) => question.status === "answered");
+      pendingQuestions = shipperQuestions.filter((question) => question.status === "pending");
 
-      pendingQuestions = await ShipmentQuestion.find({
-        shipmentId,
-        shipperId: userId,
-        status: "pending",
-      }).sort({ createdAt: -1 });
-
-      await ShipmentQuestion.updateMany(
+      ShipmentQuestion.updateMany(
         {
           shipmentId,
           shipperId: userId,
@@ -264,7 +243,7 @@ exports.getShipmentQuestions = async (req, res) => {
           readByShipperAt: null,
         },
         { $set: { readByShipperAt: new Date() } }
-      );
+      ).catch(() => {});
     }
 
     return res.json({

@@ -26,6 +26,8 @@ const getPasswordResetModel = (role) => {
 };
 
 const normalizeEmail = (email = "") => email.trim().toLowerCase();
+// Preserve intentional spaces inside passwords, but never accept accidental edge spaces.
+const normalizePassword = (password = "") => String(password).trim();
 
 const blockedEmailResponse = (res) =>
   res.status(400).json({
@@ -107,7 +109,7 @@ exports.signup = async (req, res) => {
     const {
       role,
       email: rawEmail,
-      password,
+      password: rawPassword,
       name,
       provider = "local",
       profile,
@@ -123,6 +125,7 @@ exports.signup = async (req, res) => {
     }
 
     const email = normalizeEmail(rawEmail);
+    const password = normalizePassword(rawPassword);
 
     if (isBlockedEmail(email)) {
       return blockedEmailResponse(res);
@@ -429,6 +432,7 @@ exports.login = async (req, res) => {
     }
 
     const email = normalizeEmail(rawEmail);
+    const normalizedPassword = normalizePassword(password);
 
     const Model = getModel(role);
     if (!Model) {
@@ -469,7 +473,7 @@ exports.login = async (req, res) => {
       }
     } else {
       // ---------------- LOCAL LOGIN ----------------
-      const isMatch = await user.matchPassword(password);
+      const isMatch = await user.matchPassword(normalizedPassword);
       if (!isMatch) {
         return res.status(401).json({
           success: false,
