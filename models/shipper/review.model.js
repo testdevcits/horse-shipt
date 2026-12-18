@@ -66,5 +66,6 @@ const reviewSchema = new mongoose.Schema(
 );
 
 reviewSchema.index({ shipmentId: 1, customerId: 1 }, { unique: true });
+reviewSchema.index({ reviewStatus: 1, isHidden: 1, createdAt: -1, shipperId: 1 });
 
 module.exports = mongoose.model("ShipperReview", reviewSchema);

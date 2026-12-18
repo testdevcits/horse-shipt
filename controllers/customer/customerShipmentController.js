@@ -528,6 +528,77 @@ exports.createShipment = async (req, res) => {
 // ============================================================
 exports.getUpcomingShipmentsByCustomer = async (req, res) => {
   try {
+    // The dashboard's default view only renders one page. Fetch that page
+    // directly instead of loading and summarizing every shipment first.
+    if (req.query.dashboard === "true" && (!req.query.filter || req.query.filter === "all")) {
+      const limit = Math.min(20, Math.max(1, parseInt(req.query.limit, 10) || 4));
+      const requestedPage = Math.max(1, parseInt(req.query.page, 10) || 1);
+      const skip = (requestedPage - 1) * limit;
+      const customerQuery = { customer: req.user._id };
+
+      const [pageShipments, total] = await Promise.all([
+        CustomerShipment.find(customerQuery)
+          .select("_id createdAt status publish numberOfHorses horses.registeredName horses.photo pickupLocation deliveryLocation pickupDateRange deliveryDateRange deliveredAt deliveryOtpVerified quoteId taxInvoices quoteTripStatus")
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(limit)
+          .lean(),
+        CustomerShipment.countDocuments(customerQuery),
+      ]);
+
+      const shipmentIds = pageShipments.map((shipment) => shipment._id);
+      const [acceptedQuotes, shipmentsWithQuestions, pendingCounts] = await Promise.all([
+        ShipmentQuote.find({ shipment: { $in: shipmentIds }, status: "accepted" })
+          .select("_id shipment taxInvoices totalPrice paymentStatus payoutStatus tripStatus deliveredAt")
+          .lean(),
+        attachQuestionSummary(pageShipments),
+        shipmentIds.length
+          ? ShipmentQuote.aggregate([
+              {
+                $match: {
+                  shipment: { $in: shipmentIds },
+                  status: "pending",
+                  isActive: { $ne: false },
+                  isCancelled: { $ne: true },
+                  $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
+                },
+              },
+              { $group: { _id: "$shipment", count: { $sum: 1 } } },
+            ])
+          : Promise.resolve([]),
+      ]);
+
+      const acceptedByShipment = new Map(
+        acceptedQuotes.map((quote) => [String(quote.shipment), quote])
+      );
+      const pendingByShipment = new Map(
+        pendingCounts.map((item) => [String(item._id), item.count])
+      );
+      const shipmentsForDashboard = shipmentsWithQuestions.map((shipment) => {
+        const id = String(shipment._id);
+        const acceptedQuote = acceptedByShipment.get(id) || null;
+        const openQuoteCount = pendingByShipment.get(id) || 0;
+        const normalized = normalizeCustomerShipmentStatus({ shipment, acceptedQuote });
+        return {
+          ...normalized,
+          openQuoteCount,
+          dashboardStatus: dashboardStatus(normalized, acceptedQuote, openQuoteCount),
+        };
+      });
+
+      const totalPages = Math.max(1, Math.ceil(total / limit));
+      return res.status(200).json({
+        success: true,
+        shipments: shipmentsForDashboard,
+        pagination: {
+          page: Math.min(requestedPage, totalPages),
+          limit,
+          total,
+          totalPages,
+        },
+      });
+    }
+
     const shipments = await CustomerShipment.find({
       customer: req.user._id,
     })

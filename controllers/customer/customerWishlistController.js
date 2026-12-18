@@ -81,6 +81,16 @@ exports.getMyWishlist = async (req, res) => {
   try {
     const customerId = req.user.id;
 
+    if (req.query.idsOnly === "true") {
+      const wishlistIds = await CustomerWishlist.find({ customer: customerId })
+        .select("shipper -_id")
+        .lean();
+      return res.status(200).json({
+        success: true,
+        data: wishlistIds.map((item) => item.shipper).filter(Boolean),
+      });
+    }
+
     const wishlist = await CustomerWishlist.find({ customer: customerId })
       .populate({
         path: "shipper",

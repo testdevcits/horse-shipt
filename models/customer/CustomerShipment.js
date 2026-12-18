@@ -252,5 +252,7 @@ shipmentSchema.pre("save", function (next) {
 });
 
 shipmentSchema.index({ createdAt: -1 });
+// Dashboard customer list: newest shipments for one customer.
+shipmentSchema.index({ customer: 1, createdAt: -1 });
 
 module.exports = mongoose.model("CustomerShipment", shipmentSchema);

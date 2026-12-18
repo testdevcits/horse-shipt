@@ -37,5 +37,6 @@ const preferredAreaSchema = new mongoose.Schema(
 
 // GEO INDEX (very important)
 preferredAreaSchema.index({ coordinates: "2dsphere" });
+preferredAreaSchema.index({ shipper: 1, createdAt: -1 });
 
 module.exports = mongoose.model("PreferredArea", preferredAreaSchema);
