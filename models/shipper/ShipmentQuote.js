@@ -71,6 +71,16 @@ const quoteSchema = new mongoose.Schema(
       default: null,
     },
 
+    paymentReceiptEmailQueuedAt: {
+      type: Date,
+      default: null,
+    },
+
+    paymentReceiptEmailSentAt: {
+      type: Date,
+      default: null,
+    },
+
     // ================= PAYOUT / PAYMENT RELEASE =================
     stripeTransferId: {
       type: String,

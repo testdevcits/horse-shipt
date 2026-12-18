@@ -14,6 +14,11 @@ const {
 } = require("../../utils/subscriptionEmailService");
 const { sendAdminNotification } = require("../../utils/adminNotifications");
 const { buildFrontendUrl } = require("../../utils/frontendUrl");
+const { buildShipmentReceiptSummary } = require("../../utils/shipmentReceiptSummary");
+const { baseTemplate, escapeHtml } = require("../../utils/mailTemplates/baseTemplate");
+const { enqueueEmail } = require("../../jobs/emailJobs");
+const { queueEnabled } = require("../../jobs/config");
+const nodemailer = require("nodemailer");
 
 const LIVE_SUBSCRIPTION_STATUSES = [
   "active",
@@ -509,8 +514,67 @@ exports.stripeWebhook = async (req, res) => {
             },
             { new: true }
           )
-            .populate("shipment", "shipmentCode customer pickupLocation deliveryLocation")
+            .populate({
+              path: "shipment",
+              select: "shipmentCode customer pickupLocation deliveryLocation pickupDateRange deliveryDateRange horses",
+              populate: { path: "customer", select: "email" },
+            })
             .populate("shipper", "name email companyName");
+
+          if (quote?.shipment?.customer?.email && !quote.paymentReceiptEmailSentAt && !quote.paymentReceiptEmailQueuedAt) {
+            const claimTime = new Date();
+            const claim = await ShipmentQuote.updateOne(
+              { _id: quote._id, paymentReceiptEmailSentAt: null, paymentReceiptEmailQueuedAt: null },
+              { $set: { paymentReceiptEmailQueuedAt: claimTime } }
+            );
+
+            if (claim.modifiedCount === 1) {
+              const summary = buildShipmentReceiptSummary(quote);
+              const amount = new Intl.NumberFormat("en-US", {
+                style: "currency",
+                currency: String(quote.currency || "USD").toUpperCase(),
+              }).format(Number(quote.totalPrice || 0));
+              const receiptUrl = `${buildFrontendUrl("/login")}`;
+              const mail = {
+                from: process.env.EMAIL_FROM || `"HorseShipt" <${process.env.EMAIL_USER}>`,
+                to: quote.shipment.customer.email,
+                subject: `Payment receipt for ${quote.shipment.shipmentCode || "your shipment"}`,
+                text: `Your payment of ${amount} was successful.\n\n${summary}`,
+                html: baseTemplate({
+                  title: "Payment received",
+                  preheader: `Your payment of ${amount} was successful.`,
+                  body: `<p>Your payment of <strong>${escapeHtml(amount)}</strong> was successful.</p><pre style="white-space:pre-wrap;font:inherit;line-height:1.6;">${escapeHtml(summary)}</pre>`,
+                  buttonText: "Sign in to view shipment",
+                  buttonUrl: receiptUrl,
+                }),
+              };
+
+              try {
+                if (queueEnabled()) {
+                  await enqueueEmail(mail, { idempotencyKey: `payment-receipt:${data.id}` });
+                } else {
+                  const port = Number(process.env.EMAIL_PORT) || 465;
+                  const transporter = nodemailer.createTransport({
+                    host: process.env.EMAIL_HOST,
+                    port,
+                    secure: port === 465,
+                    auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+                  });
+                  await transporter.sendMail(mail);
+                  await ShipmentQuote.updateOne(
+                    { _id: quote._id, paymentReceiptEmailQueuedAt: claimTime },
+                    { $set: { paymentReceiptEmailSentAt: new Date() } }
+                  );
+                }
+              } catch (emailError) {
+                await ShipmentQuote.updateOne(
+                  { _id: quote._id, paymentReceiptEmailQueuedAt: claimTime },
+                  { $set: { paymentReceiptEmailQueuedAt: null } }
+                );
+                throw emailError;
+              }
+            }
+          }
 
           // Record the actual Stripe processing fee as soon as the payment succeeds.
           // This is accounting-only; the existing payout calculation still runs later.
