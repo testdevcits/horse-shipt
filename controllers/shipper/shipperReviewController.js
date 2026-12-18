@@ -724,7 +724,8 @@ exports.getShipperProfileDetail = async (req, res) => {
       bannerImage: shipper.bannerImage?.url || null,
       rating: Number((ratingData.avgRating || 0).toFixed(1)),
       totalReviews: ratingData.totalReviews,
-      region: shipper.locale?.address || "Available",
+      region:
+        shipper.locale?.address || preferredAreas[0]?.locationName || "Available",
       locale: shipper.locale || null,
       email: shipper.email,
       googleReviewLink: shipper.googleReviewLink,
