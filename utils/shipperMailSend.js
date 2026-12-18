@@ -20,20 +20,21 @@ const sendShipperEmail = async (shipperId, subject, text, options = {}) => {
       return;
     }
 
-    // Configure transporter using .env SMTP details
+    // Use the same email transport configuration as OTP and other application emails.
+    const port = Number(process.env.EMAIL_PORT) || 465;
     const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT) || 587,
-      secure: process.env.SMTP_SECURE === "true", // false for TLS
+      host: process.env.EMAIL_HOST,
+      port,
+      secure: port === 465,
       auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
       },
     });
 
     // Send mail
     await transporter.sendMail({
-      from: `"HorseShipt" <${process.env.SMTP_USER}>`,
+      from: process.env.EMAIL_FROM || `"HorseShipt" <${process.env.EMAIL_USER}>`,
       to: shipper.email,
       subject,
       text,

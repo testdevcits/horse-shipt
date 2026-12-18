@@ -38,7 +38,7 @@ function setup({ enabled = true } = {}) {
         if (!(name in mocks)) throw new Error(`Unexpected dependency: ${name}`);
         return mocks[name];
       }, module, exports: module.exports, console,
-      process: { env: { SMTP_HOST: 'smtp.example.com', SMTP_USER: 'test@example.com', SMTP_PASS: 'test' } },
+      process: { env: { EMAIL_HOST: 'smtp.example.com', EMAIL_PORT: '465', EMAIL_USER: 'test@example.com', EMAIL_PASS: 'test' } },
     });
     return module.exports;
   }

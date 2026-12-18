@@ -18,17 +18,18 @@ const { buildFrontendUrl } = require("./frontendUrl");
 const isValidE164 = (phone = "") => /^\+[1-9]\d{9,14}$/.test(phone);
 
 const getTransporter = () => {
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+  if (!process.env.EMAIL_HOST || !process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
     return null;
   }
 
+  const port = Number(process.env.EMAIL_PORT) || 465;
   return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT) || 587,
-    secure: process.env.SMTP_SECURE === "true",
+    host: process.env.EMAIL_HOST,
+    port,
+    secure: port === 465,
     auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
     },
   });
 };
@@ -38,7 +39,7 @@ const sendCustomerEmail = async ({ to, subject, text, emailAction }) => {
   if (!transporter || !to) return false;
 
   await transporter.sendMail({
-    from: `"HorseShipt" <${process.env.SMTP_USER}>`,
+    from: process.env.EMAIL_FROM || `"HorseShipt" <${process.env.EMAIL_USER}>`,
     to,
     subject,
     text,
