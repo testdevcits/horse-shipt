@@ -243,7 +243,7 @@ const buildDashboardOverview = async (query) => {
     };
 
     const [customerMonthly, shipperMonthly, shipmentGroups, paymentGroups,
-      pendingPayments, recentShipments, recentPayments, pendingSignupCount, pendingSignups] = await Promise.all([
+      pendingPayments, pendingSignupCount, pendingSignups] = await Promise.all([
       groupCountsByPeriod(Customer, "createdAt", fromDate, toDate, groupFormat),
       groupCountsByPeriod(Shipper, "createdAt", fromDate, toDate, groupFormat),
       CustomerShipment.aggregate([
@@ -263,15 +263,6 @@ const buildDashboardOverview = async (query) => {
         } },
       ]),
       ShipmentQuote.countDocuments({ paymentStatus: "pending", ...createdDateMatch }),
-      CustomerShipment.find(createdDateMatch)
-        .populate("customer", "name email uniqueId")
-        .populate("shipper", "name email uniqueId")
-        .sort({ createdAt: -1 }).limit(6).lean(),
-      ShipmentQuote.find({ paymentStatus: { $in: ["paid", "pending"] }, ...paidQuoteDateMatch })
-        .populate({ path: "shipment", select: "shipmentCode customer pickupLocation deliveryLocation",
-          populate: { path: "customer", select: "name email uniqueId" } })
-        .populate("shipper", "name email uniqueId companyName")
-        .sort({ createdAt: -1 }).limit(6).lean(),
       PendingSignup.countDocuments(createdDateMatch),
       PendingSignup.find(createdDateMatch)
         .select("name email role createdAt lastSentAt otpExpiresAt attempts")
@@ -358,8 +349,6 @@ const buildDashboardOverview = async (query) => {
           ],
         },
         recent: {
-          shipments: recentShipments,
-          payments: recentPayments,
           pendingSignups,
         },
       },
