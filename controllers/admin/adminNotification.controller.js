@@ -172,6 +172,8 @@ exports.getNotifications = async (req, res) => {
     }
     const query = buildNotificationFilter(req.query, customerIds);
 
+    const includeFilters = req.query.includeFilters === "true";
+    const includeUnreadCount = req.query.includeUnread !== "false";
     const [notifications, total, unread, events, types] = await Promise.all([
       UserNotification.find(query)
         .sort({ createdAt: -1 })
@@ -179,9 +181,13 @@ exports.getNotifications = async (req, res) => {
         .limit(limit)
         .lean(),
       UserNotification.countDocuments(query),
-      query.read === true ? Promise.resolve(0) : UserNotification.countDocuments({ ...query, read: false }),
-      UserNotification.distinct("event"),
-      UserNotification.distinct("type"),
+      includeUnreadCount
+        ? query.read === true
+          ? Promise.resolve(0)
+          : UserNotification.countDocuments({ ...query, read: false })
+        : Promise.resolve(undefined),
+      includeFilters ? UserNotification.distinct("event") : Promise.resolve(null),
+      includeFilters ? UserNotification.distinct("type") : Promise.resolve(null),
     ]);
 
     const totalPages = Math.max(Math.ceil(total / limit), 1);
@@ -189,8 +195,10 @@ exports.getNotifications = async (req, res) => {
     return res.json({
       success: true,
       data: notifications,
-      filters: { events: events.filter(Boolean).sort(), types: types.filter(Boolean).sort() },
-      summary: { total, unread, enabled: true },
+      ...(includeFilters && {
+        filters: { events: events.filter(Boolean).sort(), types: types.filter(Boolean).sort() },
+      }),
+      summary: { total, ...(includeUnreadCount && { unread }), enabled: true },
       pagination: {
         page,
         limit,

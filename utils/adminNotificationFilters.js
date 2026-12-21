@@ -13,9 +13,16 @@ function buildNotificationFilter(params = {}, customerIds = []) {
     const value = normalizeSearch(params[key], key);
     if (value) query[key] = value;
   }
+  const categories = {
+    quote: /quote/i,
+    shipment: /shipment/i,
+    vehicle: /vehicle|driver/i,
+    chat: /chat|message/i,
+  };
+  const category = String(params.category || '').trim().toLowerCase();
+  if (categories[category]) query.event = categories[category];
   if (search) {
-    const regex = new RegExp(literal(search), 'i');
-    and.push({ $or: ['title', 'message', 'event', 'type'].map(key => ({ [key]: regex })) });
+    query.$text = { $search: search };
   }
   const dates = {};
   for (const [key, op] of [['from', '$gte'], ['to', '$lt']]) {

@@ -1,8 +1,8 @@
 const { apiResponse } = require("../../responses/api.response");
 const Horse = require("../../models/customer/Horse");
 const cloudinary = require("../../utils/cloudinary");
-const sharp = require("sharp");
 const fs = require("fs");
+const normalizeHorseImage = require("../../utils/normalizeHorseImage");
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
@@ -22,26 +22,11 @@ const assertFileSize = (file) => {
   }
 };
 
-const optimizeHorseImage = async (file) => {
-  const buffer = getFileBuffer(file);
-  if (!buffer) return null;
-
-  return sharp(buffer)
-    .resize({
-      width: 1024,
-      height: 768,
-      fit: "inside",
-      withoutEnlargement: true,
-    })
-    .jpeg({ quality: 75 })
-    .toBuffer();
-};
-
 const uploadHorsePhoto = async (file) => {
   if (!file) return null;
   assertFileSize(file);
 
-  const buffer = await optimizeHorseImage(file);
+  const buffer = await normalizeHorseImage(getFileBuffer(file));
   if (!buffer) return null;
 
   const result = await new Promise((resolve, reject) => {

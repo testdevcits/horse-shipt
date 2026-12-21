@@ -14,6 +14,7 @@ const mongoose = require("mongoose");
 const fs = require("fs");
 const crypto = require("crypto");
 const sharp = require("sharp");
+const normalizeHorseImage = require("../../utils/normalizeHorseImage");
 const { sendAdminNotification } = require("../../utils/adminNotifications");
 const { buildFrontendUrl, getFrontendUrl } = require("../../utils/frontendUrl");
 const {
@@ -342,7 +343,11 @@ exports.createShipment = async (req, res) => {
         }
 
         if (file.buffer && isImage(file)) {
-          file.buffer = await processImage(file);
+          file.buffer =
+            field === "photo"
+              ? await normalizeHorseImage(file.buffer)
+              : await processImage(file);
+          if (field === "photo") file.mimetype = "image/jpeg";
         }
 
         return await uploadToCloudinary(file, type);
@@ -883,7 +888,11 @@ exports.updateShipmentByCustomer = async (req, res) => {
           }
 
           if (file.buffer && isImage(file)) {
-            file.buffer = await processImage(file);
+            file.buffer =
+              field === "photo"
+                ? await normalizeHorseImage(file.buffer)
+                : await processImage(file);
+            if (field === "photo") file.mimetype = "image/jpeg";
           }
 
           return await uploadToCloudinary(file, type);
@@ -1041,7 +1050,11 @@ exports.updateShipmentByCustomer = async (req, res) => {
         }
 
         if (file.buffer && isImage(file)) {
-          file.buffer = await processImage(file);
+          file.buffer =
+            field === "photo"
+              ? await normalizeHorseImage(file.buffer)
+              : await processImage(file);
+          if (field === "photo") file.mimetype = "image/jpeg";
         }
 
         return await uploadToCloudinary(file, type);
@@ -1244,7 +1257,11 @@ exports.updateShipmentMetadataByCustomer = async (req, res) => {
         }
 
         if (file.buffer && isImage(file)) {
-          file.buffer = await processImage(file);
+          file.buffer =
+            field === "photo"
+              ? await normalizeHorseImage(file.buffer)
+              : await processImage(file);
+          if (field === "photo") file.mimetype = "image/jpeg";
         }
 
         return await uploadToCloudinary(file, type);
