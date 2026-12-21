@@ -5,6 +5,19 @@ const ShipmentQuote = require("../../../models/shipper/ShipmentQuote");
 const PlatformSettings = require("../../../models/admin/payment/platformSettings");
 const Subscription = require("../../../models/shipper/subscriptionModel");
 const { buildPaginationMeta } = require("../../../utils/adminQuery");
+const memoizeAsync = require("../../../utils/memoizeAsync");
+
+// Stripe balance reads are network calls; share in-flight requests and briefly
+// reuse the result across the dashboard's balance and transfer report panels.
+const loadStripeBalance = memoizeAsync(() => stripe.balance.retrieve(), { ttlMs: 15000, maxEntries: 1 });
+const loadStripeTransactions = memoizeAsync(
+  (params) => stripe.balanceTransactions.list(params),
+  { ttlMs: 10000, maxEntries: 16 }
+);
+const loadPlatformSettings = memoizeAsync(
+  () => PlatformSettings.findOne().lean(),
+  { ttlMs: 15000, maxEntries: 1 }
+);
 
 const centsToMoney = (amount = 0) => Math.round(amount) / 100;
 
@@ -75,7 +88,7 @@ const isDateInWindow = (date, window) => {
 ===================================================== */
 exports.getStripeBalance = async (req, res) => {
   try {
-    const balance = await stripe.balance.retrieve();
+    const balance = await loadStripeBalance("current");
 
     const pending = balance.pending.reduce((sum, item) => sum + item.amount, 0);
     const available = balance.available.reduce(
@@ -106,6 +119,7 @@ exports.getStripeBalance = async (req, res) => {
    - Show platform fee & net shipper receives
 ===================================================== */
 exports.getStripeTransactions = async (req, res) => {
+  const started = performance.now();
   try {
     const { range } = req.query; // today | week | month
     const page = Math.max(Number(req.query.page) || 1, 1);
@@ -133,35 +147,36 @@ exports.getStripeTransactions = async (req, res) => {
     }
 
     // Fetch raw Stripe transactions
-    const transactions = await stripe.balanceTransactions.list({
-      limit: 100,
+    const stripeParams = {
+      limit: Math.min(limit * page, 100),
       created: Object.keys(stripeCreatedFilter).length
         ? stripeCreatedFilter
         : undefined,
-    });
-
-    // Get platform settings
-    const settings = await PlatformSettings.findOne();
+    };
+    const [transactions, settings] = await Promise.all([
+      loadStripeTransactions(JSON.stringify(stripeParams), stripeParams),
+      loadPlatformSettings("current"),
+    ]);
     const platformPercent = settings?.platformFeePercent || 0;
     const platformFlat = settings?.platformFeeFlat || 0;
 
     // Map transactions with platform fee & net for shipper
-    const formatted = await Promise.all(
-      transactions.data.map(async (txn) => {
-        let platformFee = 0;
+    const quoteIds = [...new Set(transactions.data
+      .map((txn) => txn.metadata?.quoteId)
+      .filter(Boolean))];
+    const paidQuoteIds = quoteIds.length
+      ? new Set((await ShipmentQuote.find({ _id: { $in: quoteIds }, paymentStatus: "paid" })
+          .select("_id")
+          .lean()).map((quote) => String(quote._id)))
+      : new Set();
 
-        // Try to match txn with our ShipmentQuote if metadata exists
-        if (txn.metadata?.quoteId) {
-          const quote = await ShipmentQuote.findById(txn.metadata.quoteId);
-          if (quote && quote.paymentStatus === "paid") {
-            const netAfterStripe = txn.net; // in cents
-            const platformFeePercentCents = Math.round(
-              netAfterStripe * (platformPercent / 100)
-            );
-            const platformFeeFlatCents = Math.round(platformFlat * 100);
-            platformFee =
-              (platformFeePercentCents + platformFeeFlatCents) / 100;
-          }
+    const formatted = transactions.data.map((txn) => {
+        let platformFee = 0;
+        if (txn.metadata?.quoteId && paidQuoteIds.has(String(txn.metadata.quoteId))) {
+          const netAfterStripe = txn.net;
+          const platformFeePercentCents = Math.round(netAfterStripe * (platformPercent / 100));
+          const platformFeeFlatCents = Math.round(platformFlat * 100);
+          platformFee = (platformFeePercentCents + platformFeeFlatCents) / 100;
         }
 
         return {
@@ -176,13 +191,13 @@ exports.getStripeTransactions = async (req, res) => {
           platformFee,
           shipperReceives: txn.net / 100 - platformFee,
         };
-      })
-    );
+      });
 
     const totalAmount = formatted.reduce((sum, t) => sum + t.amount, 0);
     const totalNet = formatted.reduce((sum, t) => sum + t.shipperReceives, 0);
     const paginated = formatted.slice((page - 1) * limit, page * limit);
 
+    res.setHeader("Server-Timing", `stripe-transactions;dur=${(performance.now() - started).toFixed(1)}`);
     res.status(200).json({
       success: true,
       filter: hasCustomRange ? "custom" : range || "all",
@@ -471,18 +486,19 @@ exports.deactivateSubscriptionPrice = async (req, res) => {
    - App ledger explains how much of that is platform income
 ===================================================== */
 exports.getTransferAvailability = async (req, res) => {
+  const started = performance.now();
   try {
     const { startDate, endDate, hasCustomRange } = getDateBounds(req.query);
     const ledgerDateWindow = hasCustomRange
       ? buildMongoDateWindow(startDate, endDate)
       : null;
-    const balance = await stripe.balance.retrieve();
+    const balance = await loadStripeBalance("current");
     const availableCents = sumStripeBalance(balance.available);
     const pendingCents = sumStripeBalance(balance.pending);
     const currency =
       balance.available[0]?.currency || balance.pending[0]?.currency || "usd";
 
-    const settings = await PlatformSettings.findOne();
+    const settings = await loadPlatformSettings("current");
 
     const [
       completedPaidQuotes,
@@ -586,6 +602,7 @@ exports.getTransferAvailability = async (req, res) => {
         stripeTransferId: quote.stripeTransferId,
       }));
 
+    res.setHeader("Server-Timing", `transfer-availability;dur=${(performance.now() - started).toFixed(1)}`);
     return res.status(200).json({
       success: true,
       data: {

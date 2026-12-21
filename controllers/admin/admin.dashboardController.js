@@ -366,7 +366,10 @@ const buildDashboardOverview = async (query) => {
     };
 };
 
-const loadDashboardOverview = require("../../utils/memoizeAsync")(buildDashboardOverview);
+const loadDashboardOverview = require("../../utils/memoizeAsync")(buildDashboardOverview, {
+  ttlMs: 10000,
+  maxEntries: 64,
+});
 exports.getDashboardOverview = async (req, res) => {
   const started = performance.now();
   try {
