@@ -18,6 +18,23 @@ const loadPlatformSettings = memoizeAsync(
   () => PlatformSettings.findOne().lean(),
   { ttlMs: 15000, maxEntries: 1 }
 );
+const loadTransferQuoteAggregate = memoizeAsync(
+  (pipeline) => ShipmentQuote.aggregate(pipeline),
+  { ttlMs: 10000, maxEntries: 32 }
+);
+const loadTransferSubscriptionAggregate = memoizeAsync(
+  (pipeline) => Subscription.aggregate(pipeline),
+  { ttlMs: 10000, maxEntries: 16 }
+);
+const loadRecentTransferredQuotes = memoizeAsync(
+  (match) => ShipmentQuote.find(match)
+    .select("shipper shipment totalPrice platformFee currency paidAt paymentReleasedAt updatedAt stripePaymentIntentId stripeTransferId")
+    .populate("shipper", "name email companyName")
+    .sort({ paymentReleasedAt: -1, updatedAt: -1 })
+    .limit(10)
+    .lean(),
+  { ttlMs: 10000, maxEntries: 16 }
+);
 
 const centsToMoney = (amount = 0) => Math.round(amount) / 100;
 
@@ -60,24 +77,6 @@ const getPlatformFeeForQuote = (quote, settings) => {
   const totalPrice = Number(quote.totalPrice || 0);
 
   return totalPrice * (platformPercent / 100) + platformFlat;
-};
-
-const getSubscriptionLedgerDate = (subscription) =>
-  subscription.lastPaymentDate ||
-  subscription.currentPeriodStart ||
-  subscription.createdAt ||
-  subscription.updatedAt ||
-  null;
-
-const isDateInWindow = (date, window) => {
-  if (!window) return true;
-  if (!date) return false;
-
-  const value = new Date(date);
-  if (Number.isNaN(value.getTime())) return false;
-  if (window.$gte && value < window.$gte) return false;
-  if (window.$lte && value > window.$lte) return false;
-  return true;
 };
 
 /* =====================================================
@@ -492,92 +491,82 @@ exports.getTransferAvailability = async (req, res) => {
     const ledgerDateWindow = hasCustomRange
       ? buildMongoDateWindow(startDate, endDate)
       : null;
-    const balance = await loadStripeBalance("current");
+    const [balance, settings] = await Promise.all([
+      loadStripeBalance("current"),
+      loadPlatformSettings("current"),
+    ]);
     const availableCents = sumStripeBalance(balance.available);
     const pendingCents = sumStripeBalance(balance.pending);
     const currency =
       balance.available[0]?.currency || balance.pending[0]?.currency || "usd";
 
-    const settings = await loadPlatformSettings("current");
+    const platformPercent = Number(settings?.platformFeePercent || 0);
+    const platformFlat = Number(settings?.platformFeeFlat || 0);
+    const platformFeeExpression = {
+      $cond: [
+        { $gt: [{ $ifNull: ["$platformFee", 0] }, 0] },
+        { $ifNull: ["$platformFee", 0] },
+        {
+          $add: [
+            { $multiply: [{ $ifNull: ["$totalPrice", 0] }, platformPercent / 100] },
+            platformFlat,
+          ],
+        },
+      ],
+    };
+    const completedQuoteMatch = {
+      paymentStatus: "paid",
+      tripStatus: "completed",
+      payoutStatus: "transferred",
+      ...(ledgerDateWindow
+        ? { $or: [
+            { paymentReleasedAt: ledgerDateWindow },
+            { paidAt: ledgerDateWindow },
+            { updatedAt: ledgerDateWindow },
+          ] }
+        : {}),
+    };
+    const pendingQuoteMatch = {
+      paymentStatus: "paid",
+      tripStatus: "completed",
+      payoutStatus: { $ne: "transferred" },
+      ...(ledgerDateWindow ? { updatedAt: ledgerDateWindow } : {}),
+    };
+    const subscriptionPipeline = [
+      { $match: { status: "active", amount: { $gt: 0 } } },
+      { $project: {
+        amount: 1,
+        ledgerDate: { $ifNull: ["$lastPaymentDate", { $ifNull: ["$currentPeriodStart", { $ifNull: ["$createdAt", "$updatedAt"] }] }] },
+      } },
+      ...(ledgerDateWindow ? [{ $match: { ledgerDate: ledgerDateWindow } }] : []),
+      { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
+    ];
 
-    const [
-      completedPaidQuotes,
-      pendingTransferQuotes,
-      paidSubscriptions,
-    ] = await Promise.all([
-      ShipmentQuote.find({
-        paymentStatus: "paid",
-        tripStatus: "completed",
-        payoutStatus: "transferred",
-        ...(ledgerDateWindow
-          ? {
-              $or: [
-                { paymentReleasedAt: ledgerDateWindow },
-                { paidAt: ledgerDateWindow },
-                { updatedAt: ledgerDateWindow },
-              ],
-            }
-          : {}),
-      })
-        .populate("shipper", "name email companyName")
-        .sort({ paymentReleasedAt: -1, updatedAt: -1 })
-        .limit(25)
-        .lean(),
-      ShipmentQuote.find({
-        paymentStatus: "paid",
-        tripStatus: "completed",
-        payoutStatus: { $ne: "transferred" },
-        ...(ledgerDateWindow ? { updatedAt: ledgerDateWindow } : {}),
-      })
-        .select("totalPrice platformFee currency paymentStatus payoutStatus tripStatus")
-        .lean(),
-      Subscription.find({
-        status: "active",
-        amount: { $gt: 0 },
-        ...(ledgerDateWindow
-          ? {
-              $or: [
-                { lastPaymentDate: ledgerDateWindow },
-                {
-                  lastPaymentDate: { $in: [null, undefined] },
-                  currentPeriodStart: ledgerDateWindow,
-                },
-                {
-                  lastPaymentDate: { $in: [null, undefined] },
-                  currentPeriodStart: { $in: [null, undefined] },
-                  createdAt: ledgerDateWindow,
-                },
-              ],
-            }
-          : {}),
-      })
-        .select(
-          "amount currency interval planType status lastPaymentDate currentPeriodStart createdAt updatedAt"
-        )
-        .lean(),
+    const completedPipeline = [
+        { $match: completedQuoteMatch },
+        { $group: { _id: null, platformFees: { $sum: platformFeeExpression }, count: { $sum: 1 } } },
+    ];
+    const pendingPipeline = [
+        { $match: pendingQuoteMatch },
+        { $group: {
+          _id: null,
+          pendingTransfers: { $sum: { $max: [{ $subtract: [{ $ifNull: ["$totalPrice", 0] }, platformFeeExpression] }, 0] } },
+          count: { $sum: 1 },
+        } },
+    ];
+    const [completedStats, pendingStats, subscriptionStats, recentCompletedQuotes] = await Promise.all([
+      loadTransferQuoteAggregate(JSON.stringify(completedPipeline), completedPipeline),
+      loadTransferQuoteAggregate(JSON.stringify(pendingPipeline), pendingPipeline),
+      loadTransferSubscriptionAggregate(JSON.stringify(subscriptionPipeline), subscriptionPipeline),
+      loadRecentTransferredQuotes(JSON.stringify(completedQuoteMatch), completedQuoteMatch),
     ]);
 
-    const shipmentPlatformFees = completedPaidQuotes.reduce(
-      (sum, quote) => sum + getPlatformFeeForQuote(quote, settings),
-      0
-    );
-
-    const pendingShipperTransfers = pendingTransferQuotes.reduce(
-      (sum, quote) => {
-        const platformFee = getPlatformFeeForQuote(quote, settings);
-        return sum + Math.max(Number(quote.totalPrice || 0) - platformFee, 0);
-      },
-      0
-    );
-
-    const countedPaidSubscriptions = paidSubscriptions.filter((subscription) =>
-      isDateInWindow(getSubscriptionLedgerDate(subscription), ledgerDateWindow)
-    );
-
-    const subscriptionFees = countedPaidSubscriptions.reduce(
-      (sum, subscription) => sum + Number(subscription.amount || 0),
-      0
-    );
+    const shipmentPlatformFees = completedStats[0]?.platformFees || 0;
+    const completedPaidQuoteCount = completedStats[0]?.count || 0;
+    const pendingShipperTransfers = pendingStats[0]?.pendingTransfers || 0;
+    const pendingTransferCount = pendingStats[0]?.count || 0;
+    const subscriptionFees = subscriptionStats[0]?.total || 0;
+    const paidSubscriptionCount = subscriptionStats[0]?.count || 0;
 
     const appLedgerPlatformFunds = shipmentPlatformFees + subscriptionFees;
     const stripeAvailable = centsToMoney(availableCents);
@@ -587,9 +576,7 @@ exports.getTransferAvailability = async (req, res) => {
       0
     );
 
-    const recentCompletedShipmentFees = completedPaidQuotes
-      .slice(0, 10)
-      .map((quote) => ({
+    const recentCompletedShipmentFees = recentCompletedQuotes.map((quote) => ({
         quoteId: quote._id,
         shipper: quote.shipper,
         shipment: quote.shipment,
@@ -616,9 +603,9 @@ exports.getTransferAvailability = async (req, res) => {
           shipmentPlatformFees,
           appLedgerPlatformFunds,
           pendingShipperTransfers,
-          completedPaidTransferredShipments: completedPaidQuotes.length,
-          completedPaidPendingTransferShipments: pendingTransferQuotes.length,
-          paidSubscriptions: countedPaidSubscriptions.length,
+        completedPaidTransferredShipments: completedPaidQuoteCount,
+        completedPaidPendingTransferShipments: pendingTransferCount,
+        paidSubscriptions: paidSubscriptionCount,
         },
         recommendedTransferToClientBank,
         recentCompletedShipmentFees,

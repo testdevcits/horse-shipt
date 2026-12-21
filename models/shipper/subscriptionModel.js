@@ -92,4 +92,9 @@ const subscriptionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+subscriptionSchema.index(
+  { status: 1, amount: 1 },
+  { name: "subscription_active_ledger_amount" }
+);
+
 module.exports = mongoose.model("Subscription", subscriptionSchema);

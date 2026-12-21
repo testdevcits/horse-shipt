@@ -27,6 +27,18 @@ const ensureQuoteIndexes = async (connection) => {
         partialFilterExpression: { isActive: true },
       }
     );
+    await collection.createIndex(
+      { paymentStatus: 1, tripStatus: 1, payoutStatus: 1, paymentReleasedAt: -1, updatedAt: -1 },
+      { name: "transfer_ledger_completed_recent" }
+    );
+    await collection.createIndex(
+      { paymentStatus: 1, tripStatus: 1, payoutStatus: 1, updatedAt: -1 },
+      { name: "transfer_ledger_pending_recent" }
+    );
+    await connection.db.collection("subscriptions").createIndex(
+      { status: 1, amount: 1 },
+      { name: "subscription_active_ledger_amount" }
+    );
   } catch (error) {
     if (error.codeName !== "NamespaceNotFound") {
       

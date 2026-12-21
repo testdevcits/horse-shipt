@@ -349,5 +349,13 @@ quoteSchema.pre("save", function (next) {
 
 quoteSchema.index({ paymentStatus: 1, createdAt: -1 });
 quoteSchema.index({ paymentStatus: 1, paidAt: -1 });
+quoteSchema.index(
+  { paymentStatus: 1, tripStatus: 1, payoutStatus: 1, paymentReleasedAt: -1, updatedAt: -1 },
+  { name: "transfer_ledger_completed_recent" }
+);
+quoteSchema.index(
+  { paymentStatus: 1, tripStatus: 1, payoutStatus: 1, updatedAt: -1 },
+  { name: "transfer_ledger_pending_recent" }
+);
 
 module.exports = mongoose.model("ShipmentQuote", quoteSchema);
