@@ -267,7 +267,7 @@ exports.getOrCreateRoom = async (req, res) => {
       isCancelled: { $ne: true },
       assignedDriver: { $ne: null },
     }).sort({ updatedAt: -1 }).lean();
-    const driverId = room.participants.find((participant) => participant.role === "driver")?.userId || acceptedQuote?.assignedDriver;
+    const driverId = acceptedQuote?.assignedDriver || room.participants.find((participant) => participant.role === "driver")?.userId;
     const driverRecord = driverId ? await Driver.findById(driverId).select("_id name").lean() : null;
     const selfDriver = !driverRecord && driverId
       ? await Shipper.findById(driverId).select("_id name").lean()
@@ -292,6 +292,9 @@ exports.getOrCreateRoom = async (req, res) => {
             isSelfDriver: String((driverRecord || selfDriver)._id) === String(shipperId),
           }
         : null,
+      driverInChat: Boolean(room.participants.some(
+        (participant) => participant.role === "driver" && String(participant.userId) === String(driverId)
+      )),
     });
   } catch (error) {
     
@@ -396,6 +399,7 @@ exports.addAssignedDriverToRoom = async (req, res) => {
         driver: assignedDriver
           ? { _id: String(assignedDriver._id), name: assignedDriver.name, isSelfDriver: String(assignedDriver._id) === String(shipperId) }
           : null,
+        driverInChat: true,
       });
     }
 
@@ -412,18 +416,30 @@ exports.addAssignedDriverToRoom = async (req, res) => {
         ? "The assigned driver has been updated and added to this shipment chat."
         : "The assigned driver has been added to this shipment chat.",
     });
+    room.lastMessage = message.message;
+    room.lastMessageAt = message.createdAt;
+    await room.save();
 
     const io = req.app.get("io");
-    if (io) emitToUser(io, {
-      role: "driver",
-      userId: String(acceptedQuote.assignedDriver),
-      event: "horse_shipt:chat_message_created",
-      payload: {
-      shipmentId: String(room.shipment),
-      roomId: String(room._id),
-      message,
-      },
-    });
+    if (io) {
+      const relatedRoomIds = await getRelatedRoomIds(room);
+      relatedRoomIds.forEach((relatedRoomId) => {
+        io.to(relatedRoomId).emit("receiveMessage", {
+          ...message.toObject(),
+          chatRoom: relatedRoomId,
+        });
+      });
+      emitToUser(io, {
+        role: "driver",
+        userId: String(acceptedQuote.assignedDriver),
+        event: "horse_shipt:chat_message_created",
+        payload: {
+          shipmentId: String(room.shipment),
+          roomId: String(room._id),
+          message,
+        },
+      });
+    }
 
     return res.status(200).json({
       success: true,
@@ -432,12 +448,82 @@ exports.addAssignedDriverToRoom = async (req, res) => {
       driver: assignedDriver
         ? { _id: String(assignedDriver._id), name: assignedDriver.name, isSelfDriver: String(assignedDriver._id) === String(shipperId) }
         : null,
+      driverInChat: true,
       chatMessage: message,
     });
   } catch (error) {
     return res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || "Failed to add the assigned driver to this chat.",
+    });
+  }
+};
+
+exports.removeAssignedDriverFromRoom = async (req, res) => {
+  try {
+    const shipperId = req.user?._id;
+    const room = await ChatRoom.findById(req.params.roomId);
+    if (!room) return res.status(404).json({ success: false, message: "Chat room not found." });
+    const isShipperInRoom = room.participants.some(
+      (participant) => participant.role === "shipper" && String(participant.userId) === String(shipperId)
+    );
+    if (!isShipperInRoom || !room.shipment) {
+      return res.status(403).json({ success: false, message: "You cannot remove a driver from this chat." });
+    }
+
+    const quote = await ShipmentQuote.findOne({
+      shipment: room.shipment,
+      shipper: shipperId,
+      status: "accepted",
+      isCancelled: { $ne: true },
+      assignedDriver: { $ne: null },
+    }).sort({ updatedAt: -1 }).select("assignedDriver").lean();
+    if (!quote?.assignedDriver) {
+      return res.status(400).json({ success: false, message: "No assigned driver was found for this shipment." });
+    }
+
+    const driverId = String(quote.assignedDriver);
+    const wasInChat = room.participants.some(
+      (participant) => participant.role === "driver" && String(participant.userId) === driverId
+    );
+    room.participants = room.participants.filter(
+      (participant) => !(participant.role === "driver" && String(participant.userId) === driverId)
+    );
+    let chatMessage = null;
+    if (wasInChat) {
+      await room.save();
+      chatMessage = await Message.create({
+        chatRoom: room._id,
+        senderId: shipperId,
+        senderRole: "shipper",
+        message: "The assigned driver has been removed from this shipment chat.",
+      });
+      room.lastMessage = chatMessage.message;
+      room.lastMessageAt = chatMessage.createdAt;
+      await room.save();
+
+      const io = req.app.get("io");
+      if (io) {
+        const relatedRoomIds = await getRelatedRoomIds(room);
+        relatedRoomIds.forEach((relatedRoomId) => {
+          io.to(relatedRoomId).emit("receiveMessage", {
+            ...chatMessage.toObject(),
+            chatRoom: relatedRoomId,
+          });
+        });
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: wasInChat ? "Assigned driver removed from this chat." : "The assigned driver is already removed from this chat.",
+      driverInChat: false,
+      chatMessage,
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Failed to remove the assigned driver from this chat.",
     });
   }
 };
