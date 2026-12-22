@@ -13,6 +13,10 @@ const { sendShipperSms } = require("../../utils/shipperSmsSend");
 
 const cloudinary = require("../../config/cloudinary");
 
+const VEHICLE_IMAGE_TRANSFORMATION = [
+  { width: 1600, height: 1200, crop: "limit", quality: "auto", fetch_format: "auto" },
+];
+
 // ====================================================
 // ADD VEHICLE
 // ====================================================
@@ -69,6 +73,7 @@ exports.addVehicle = async (req, res) => {
       for (const file of req.files) {
         const result = await cloudinary.uploader.upload(file.path, {
           folder: "shipper_vehicles",
+          transformation: VEHICLE_IMAGE_TRANSFORMATION,
         });
 
         imageArray.push({
@@ -218,6 +223,7 @@ exports.updateVehicle = async (req, res) => {
       for (const file of req.files) {
         const result = await cloudinary.uploader.upload(file.path, {
           folder: "shipper_vehicles",
+          transformation: VEHICLE_IMAGE_TRANSFORMATION,
         });
 
         newImages.push({
