@@ -16,7 +16,7 @@ const cloudinary = require("../../config/cloudinary");
 const VEHICLE_IMAGE_TRANSFORMATION = [
   {
     width: 1600,
-    height: 900,
+    height: 1200,
     crop: "pad",
     background: "rgb:e9e3d7",
     quality: "auto",
