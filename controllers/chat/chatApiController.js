@@ -78,6 +78,14 @@ const getRelatedRoomIds = async (room) => {
   return [...new Set([room._id.toString(), ...relatedRooms.map((item) => item._id.toString())])];
 };
 
+const getDriverJoinTime = (room, userId, role) => {
+  if (role !== "driver") return null;
+  const participant = room?.participants?.find(
+    (item) => item.role === "driver" && item.userId.toString() === userId.toString()
+  );
+  return participant?.joinedAt ? new Date(participant.joinedAt) : null;
+};
+
 const isShipmentChatLocked = async (shipment) => {
   if (["delivered", "completed"].includes(shipment?.status)) return true;
 
@@ -301,9 +309,9 @@ exports.getRoomMessages = async (req, res) => {
     }
 
     const relatedRoomIds = await getRelatedRoomIds(room);
-    const driverParticipant = room.participants.find((participant) => participant.role === "driver" && participant.userId.toString() === req.user._id.toString());
     const messageQuery = { chatRoom: { $in: relatedRoomIds } };
-    if (driverParticipant?.joinedAt) messageQuery.createdAt = { $gte: driverParticipant.joinedAt };
+    const driverJoinedAt = getDriverJoinTime(room, req.user._id, inferRole(req));
+    if (driverJoinedAt) messageQuery.createdAt = { $gte: driverJoinedAt };
     const messages = await Message.find(messageQuery)
       .sort({ createdAt: -1 })
       .limit(limit)
@@ -344,6 +352,11 @@ exports.sendRoomMessage = async (req, res) => {
         success: false,
         message: apiResponse.YOU_ARE_NOT_AUTHORIZED_TO_SEND_MESSAGES_IN_THIS_CHAT,
       });
+    }
+
+    const driverJoinedAt = getDriverJoinTime(room, req.user._id, requestRole);
+    if (driverJoinedAt && new Date() < driverJoinedAt) {
+      return res.status(403).json({ success: false, message: "Chat access has not started yet." });
     }
 
     if (room.shipment) {
@@ -502,10 +515,13 @@ exports.editRoomMessage = async (req, res) => {
     }
 
     const relatedRoomIds = await getRelatedRoomIds(room);
-    const message = await Message.findOne({
+    const messageQuery = {
       _id: messageId,
       chatRoom: { $in: relatedRoomIds },
-    });
+    };
+    const driverJoinedAt = getDriverJoinTime(room, req.user._id, requestRole);
+    if (driverJoinedAt) messageQuery.createdAt = { $gte: driverJoinedAt };
+    const message = await Message.findOne(messageQuery);
 
     if (!message) {
       return res.status(404).json({
@@ -604,10 +620,13 @@ exports.deleteRoomMessage = async (req, res) => {
     }
 
     const relatedRoomIds = await getRelatedRoomIds(room);
-    const message = await Message.findOne({
+    const messageQuery = {
       _id: messageId,
       chatRoom: { $in: relatedRoomIds },
-    });
+    };
+    const driverJoinedAt = getDriverJoinTime(room, req.user._id, requestRole);
+    if (driverJoinedAt) messageQuery.createdAt = { $gte: driverJoinedAt };
+    const message = await Message.findOne(messageQuery);
 
     if (!message) {
       return res.status(404).json({

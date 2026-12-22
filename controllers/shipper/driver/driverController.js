@@ -50,29 +50,17 @@ const publicDriver = (driver) => {
   return doc;
 };
 
-const getOrCreateDriverChatRoom = async ({ shipmentId, shipperId, driverId }) => {
-  const participantQuery = {
-    participants: {
-      $all: [
-        { $elemMatch: { userId: shipperId, role: "shipper" } },
-        { $elemMatch: { userId: driverId, role: "driver" } },
-      ],
-    },
-  };
-
-  let room = await ChatRoom.findOne({ shipment: shipmentId, ...participantQuery });
-
-  if (!room) {
-    room = await ChatRoom.create({
-      shipment: shipmentId,
-      participants: [
-        { userId: shipperId, role: "shipper" },
-        { userId: driverId, role: "driver" },
-      ],
-    });
-  }
-
-  return room;
+const getShipmentGroupRoom = async ({ shipmentId, shipperId, driverId }) => {
+  const shipment = await CustomerShipment.findById(shipmentId).select("customer").lean();
+  if (!shipment?.customer) return null;
+  return ChatRoom.findOne({
+    shipment: shipmentId,
+    participants: { $all: [
+      { $elemMatch: { userId: shipment.customer, role: "customer" } },
+      { $elemMatch: { userId: shipperId, role: "shipper" } },
+      { $elemMatch: { userId: driverId, role: "driver" } },
+    ] },
+  }).lean();
 };
 
 const ensureDriverRoomParticipant = async ({ roomId, driverId }) => {
@@ -85,7 +73,16 @@ const ensureDriverRoomParticipant = async ({ roomId, driverId }) => {
       participant.userId.toString() === driverId.toString()
   );
 
-  return isParticipant ? room : null;
+  if (!isParticipant) return null;
+
+  const isCurrentlyAssigned = await ShipmentQuote.exists({
+    shipment: room.shipment,
+    assignedDriver: driverId,
+    status: "accepted",
+    isCancelled: { $ne: true },
+  });
+
+  return isCurrentlyAssigned ? room : null;
 };
 
 // ====================================================
@@ -739,11 +736,15 @@ exports.getOrCreateDriverChatRoom = async (req, res) => {
       });
     }
 
-    const room = await getOrCreateDriverChatRoom({
+    const room = await getShipmentGroupRoom({
       shipmentId: quote.shipment._id,
       shipperId: quote.shipper._id,
       driverId,
     });
+
+    if (!room) {
+      return res.status(403).json({ success: false, message: "Shipment chat is not available for this driver." });
+    }
 
     return res.status(200).json({
       success: true,
@@ -778,7 +779,13 @@ exports.getDriverRoomMessages = async (req, res) => {
       });
     }
 
-    const messages = await Message.find({ chatRoom: req.params.roomId }).sort({
+    const driverParticipant = room.participants.find(
+      (participant) => participant.role === "driver" && participant.userId.toString() === req.driver._id.toString()
+    );
+    const messages = await Message.find({
+      chatRoom: req.params.roomId,
+      createdAt: { $gte: driverParticipant?.joinedAt || new Date() },
+    }).sort({
       createdAt: 1,
     });
 
@@ -817,6 +824,13 @@ exports.sendDriverRoomMessage = async (req, res) => {
         success: false,
         message: "You are not authorized to send messages in this chat",
       });
+    }
+
+    const driverParticipant = room.participants.find(
+      (participant) => participant.role === "driver" && participant.userId.toString() === driverId.toString()
+    );
+    if (driverParticipant?.joinedAt && new Date() < new Date(driverParticipant.joinedAt)) {
+      return res.status(403).json({ success: false, message: "Chat access has not started yet." });
     }
 
     const chatMessage = await Message.create({

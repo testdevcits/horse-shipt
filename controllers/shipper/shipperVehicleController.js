@@ -395,6 +395,20 @@ exports.assignDriverToVehicle = async (req, res) => {
       });
     }
 
+    // Saving the vehicle's existing driver is idempotent, even while that
+    // driver is handling an active shipment. Only a change of driver is blocked.
+    if (String(vehicle.driver || "") === String(driverId)) {
+      const currentVehicle = await ShipperVehicle.findById(vehicle._id).populate(
+        "driver",
+        "name email phone"
+      );
+      return res.status(200).json({
+        success: true,
+        message: apiResponse.VEHICLE_AND_DRIVER_ASSIGNED_SUCCESSFULLY,
+        vehicle: currentVehicle,
+      });
+    }
+
     // ================= DRIVER BUSY CHECK =================
     const activeDriverShipment = await ShipmentQuote.findOne({
       assignedDriver: driverId,
