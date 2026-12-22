@@ -14,7 +14,14 @@ const { sendShipperSms } = require("../../utils/shipperSmsSend");
 const cloudinary = require("../../config/cloudinary");
 
 const VEHICLE_IMAGE_TRANSFORMATION = [
-  { width: 1600, height: 1200, crop: "limit", quality: "auto", fetch_format: "auto" },
+  {
+    width: 1600,
+    height: 900,
+    crop: "pad",
+    background: "rgb:e9e3d7",
+    quality: "auto",
+    fetch_format: "auto",
+  },
 ];
 
 // ====================================================
