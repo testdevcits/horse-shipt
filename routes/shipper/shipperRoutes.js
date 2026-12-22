@@ -147,6 +147,7 @@ const {
 const {
   getOrCreateRoom,
   getRoomMessages,
+  addAssignedDriverToRoom,
   sendRoomMessage,
   editRoomMessage,
   deleteRoomMessage,
@@ -444,6 +445,7 @@ router.patch("/contracts/deactivate", shipperAuth, deactivateContract);
 router.get("/chat/customers", shipperAuth, getCustomersForChat);
 router.post("/chat/room", shipperAuth, getOrCreateRoom);
 router.get("/chat/rooms/:roomId/messages", shipperAuth, getRoomMessages);
+router.post("/chat/rooms/:roomId/driver", shipperAuth, addAssignedDriverToRoom);
 router.post(
   "/chat/rooms/:roomId/messages",
   shipperAuth,

@@ -996,7 +996,7 @@ exports.assignVehicleToQuote = async (req, res) => {
 
     // ---------------- CHECK DRIVER ASSIGNED ----------------
     let assignedDriver = vehicle.driver ? await Driver.findById(vehicle.driver).lean() : null;
-    if (!assignedDriver && vehicle.driver?.toString() === shipperId.toString()) {
+    if (!assignedDriver && (!vehicle.driver || vehicle.driver.toString() === shipperId.toString())) {
       assignedDriver = await Shipper.findOne({ _id: shipperId, selfDriverEnabled: true }).lean();
     }
     if (!assignedDriver) {

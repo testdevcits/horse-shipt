@@ -1,6 +1,8 @@
 const { apiResponse } = require("../../responses/api.response");
 const CustomerShipment = require("../../models/customer/CustomerShipment");
 const ShipmentQuote = require("../../models/shipper/ShipmentQuote");
+const Driver = require("../../models/shipper/Driver");
+const Shipper = require("../../models/shipper/shipperModel");
 const formatChatUser = require("../../utils/formatChatUser");
 
 const CHAT_ALLOWED_STATUSES = [
@@ -31,9 +33,26 @@ const getChatLockState = async (shipment) => {
   );
 };
 
-const buildChatItem = async ({ shipment, customer, quoteStatus }) => {
+const buildChatItem = async ({ shipment, customer, quoteStatus, shipperId }) => {
   const formatted = formatChatUser(customer, "customer");
-  const isChatLocked = await getChatLockState(shipment);
+  const [isChatLocked, acceptedQuote] = await Promise.all([
+    getChatLockState(shipment),
+    ShipmentQuote.findOne({
+      shipment: shipment._id,
+      shipper: shipperId,
+      status: "accepted",
+      isCancelled: { $ne: true },
+      assignedDriver: { $ne: null },
+    }).sort({ updatedAt: -1 }).select("assignedDriver").lean(),
+  ]);
+  const assignedDriverId = acceptedQuote?.assignedDriver;
+  const driverRecord = assignedDriverId
+    ? await Driver.findById(assignedDriverId).select("_id name").lean()
+    : null;
+  const selfDriver = !driverRecord && assignedDriverId
+    ? await Shipper.findById(assignedDriverId).select("_id name").lean()
+    : null;
+  const driver = driverRecord || selfDriver;
 
   return {
     ...formatted,
@@ -42,6 +61,9 @@ const buildChatItem = async ({ shipment, customer, quoteStatus }) => {
     shipmentCode: shipment.shipmentCode,
     shipmentStatus: shipment.status,
     quoteStatus,
+    assignedDriver: driver
+      ? { _id: String(driver._id), name: driver.name, isSelfDriver: String(driver._id) === String(shipperId) }
+      : null,
     isChatLocked,
     pickupLocation: shipment.pickupLocation,
     deliveryLocation: shipment.deliveryLocation,
@@ -107,7 +129,7 @@ exports.getCustomersForChat = async (req, res) => {
         .map(async (shipment) => {
           const key = `${shipment._id}:${shipment.customer._id}`;
           byShipmentAndCustomer.set(key, true);
-          return buildChatItem({ shipment, customer: shipment.customer });
+          return buildChatItem({ shipment, customer: shipment.customer, shipperId: req.user._id });
         }),
       ...quotedShipments
         .filter((quote) => quote.shipment && quote.shipment.customer)
@@ -122,6 +144,7 @@ exports.getCustomersForChat = async (req, res) => {
             shipment: quote.shipment,
             customer: quote.shipment.customer,
             quoteStatus: quote.status,
+            shipperId: req.user._id,
           })
         ),
     ]);

@@ -6,6 +6,8 @@ const ChatRoom = require("../../models/chat/chatRoomModel");
 const Message = require("../../models/chat/messageModel");
 const CustomerShipment = require("../../models/customer/CustomerShipment");
 const ShipmentQuote = require("../../models/shipper/ShipmentQuote");
+const Driver = require("../../models/shipper/Driver");
+const Shipper = require("../../models/shipper/shipperModel");
 const cloudinary = require("../../utils/cloudinary");
 const { getOrCreateChatRoom } = require("./chatController");
 const { emitToUser } = require("../../sockets/realtimeSocket");
@@ -258,6 +260,18 @@ exports.getOrCreateRoom = async (req, res) => {
       shipperId,
       shipmentId,
     });
+    const acceptedQuote = await ShipmentQuote.findOne({
+      shipment: shipmentId,
+      shipper: shipperId,
+      status: "accepted",
+      isCancelled: { $ne: true },
+      assignedDriver: { $ne: null },
+    }).sort({ updatedAt: -1 }).lean();
+    const driverId = room.participants.find((participant) => participant.role === "driver")?.userId || acceptedQuote?.assignedDriver;
+    const driverRecord = driverId ? await Driver.findById(driverId).select("_id name").lean() : null;
+    const selfDriver = !driverRecord && driverId
+      ? await Shipper.findById(driverId).select("_id name").lean()
+      : null;
 
     return res.status(200).json({
       success: true,
@@ -271,6 +285,13 @@ exports.getOrCreateRoom = async (req, res) => {
         pickupLocation: shipment.pickupLocation,
         deliveryLocation: shipment.deliveryLocation,
       },
+      driver: driverRecord || selfDriver
+        ? {
+            _id: String((driverRecord || selfDriver)._id),
+            name: (driverRecord || selfDriver).name,
+            isSelfDriver: String((driverRecord || selfDriver)._id) === String(shipperId),
+          }
+        : null,
     });
   } catch (error) {
     
@@ -331,6 +352,92 @@ exports.getRoomMessages = async (req, res) => {
     return res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || apiResponse.FAILED_TO_LOAD_MESSAGES,
+    });
+  }
+};
+
+exports.addAssignedDriverToRoom = async (req, res) => {
+  const trace = traceChatRequest(req, res, "addAssignedDriverToRoom");
+  try {
+    const shipperId = req.user?._id;
+    const room = await ChatRoom.findById(req.params.roomId);
+    if (!room) return res.status(404).json({ success: false, message: "Chat room not found." });
+
+    const isShipperInRoom = room.participants.some(
+      (participant) => participant.role === "shipper" && String(participant.userId) === String(shipperId)
+    );
+    if (!isShipperInRoom || !room.shipment) {
+      return res.status(403).json({ success: false, message: "You cannot add a driver to this chat." });
+    }
+
+    const acceptedQuote = await ShipmentQuote.findOne({
+      shipment: room.shipment,
+      shipper: shipperId,
+      status: "accepted",
+      isCancelled: { $ne: true },
+      assignedDriver: { $ne: null },
+    }).sort({ updatedAt: -1 });
+
+    if (!acceptedQuote?.assignedDriver) {
+      return res.status(400).json({ success: false, message: "Assign a driver to this shipment first." });
+    }
+
+    const currentDriver = room.participants.find((participant) => participant.role === "driver");
+    const assignedDriverRecord = await Driver.findById(acceptedQuote.assignedDriver).select("_id name").lean();
+    const assignedSelfDriver = !assignedDriverRecord
+      ? await Shipper.findById(acceptedQuote.assignedDriver).select("_id name").lean()
+      : null;
+    const assignedDriver = assignedDriverRecord || assignedSelfDriver;
+    if (currentDriver && String(currentDriver.userId) === String(acceptedQuote.assignedDriver)) {
+      return res.status(200).json({
+        success: true,
+        message: "The assigned driver is already in this chat.",
+        driverId: String(acceptedQuote.assignedDriver),
+        driver: assignedDriver
+          ? { _id: String(assignedDriver._id), name: assignedDriver.name, isSelfDriver: String(assignedDriver._id) === String(shipperId) }
+          : null,
+      });
+    }
+
+    room.participants = room.participants.filter((participant) => participant.role !== "driver");
+    room.participants.push({ userId: acceptedQuote.assignedDriver, role: "driver", joinedAt: new Date() });
+    await room.save();
+
+
+    const message = await Message.create({
+      chatRoom: room._id,
+      senderId: shipperId,
+      senderRole: "shipper",
+      message: currentDriver
+        ? "The assigned driver has been updated and added to this shipment chat."
+        : "The assigned driver has been added to this shipment chat.",
+    });
+
+    const io = req.app.get("io");
+    if (io) emitToUser(io, {
+      role: "driver",
+      userId: String(acceptedQuote.assignedDriver),
+      event: "horse_shipt:chat_message_created",
+      payload: {
+      shipmentId: String(room.shipment),
+      roomId: String(room._id),
+      message,
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Assigned driver added to this chat.",
+      driverId: String(acceptedQuote.assignedDriver),
+      driver: assignedDriver
+        ? { _id: String(assignedDriver._id), name: assignedDriver.name, isSelfDriver: String(assignedDriver._id) === String(shipperId) }
+        : null,
+      chatMessage: message,
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Failed to add the assigned driver to this chat.",
     });
   }
 };
