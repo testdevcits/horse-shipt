@@ -7,6 +7,8 @@ const Shipper = require('../../models/shipper/shipperModel');
 const adminAuth = require('../../middleware/admin/adminAuth');
 const { requireAdminPermission } = require('../../middleware/admin/permissionMiddleware');
 const { readerFilter, articleInput } = require('../../utils/helpArticlePolicy');
+const upload = require('../../middleware/chatUploadMiddleware');
+const cloudinary = require('../../config/cloudinary');
 const router = express.Router();
 const admin = express.Router();
 
@@ -53,6 +55,16 @@ router.get('/:id', async (req, res) => {
   res.json({ article });
 });
 admin.use(adminAuth, requireAdminPermission('support:list'));
+admin.post('/upload-image', upload.single('upload'), async (req, res, next) => {
+  try {
+    if (!req.file || !req.file.mimetype.startsWith('image/')) return res.status(400).json({ message: 'Choose an image to upload.' });
+    const result = await new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream({ folder: 'horseshipt/help-articles', resource_type: 'image' }, (error, uploaded) => error ? reject(error) : resolve(uploaded));
+      stream.end(req.file.buffer);
+    });
+    res.json({ url: result.secure_url });
+  } catch (error) { next(error); }
+});
 admin.get('/', async (req, res) => {
   const page = Math.max(1, Math.min(10000, parseInt(req.query.page, 10) || 1));
   const filter = listFilter(req.query);

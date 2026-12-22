@@ -1,4 +1,11 @@
 const VISIBILITIES = ['public', 'members', 'staff'];
+function sanitizeContent(value) {
+  // Keep the small set of formatting elements emitted by the article editor.
+  return value.replace(/<(?!\/?(?:p|br|strong|b|em|i|u|s|ul|ol|li|h[1-6]|blockquote|a|img|figure|figcaption|table|thead|tbody|tr|th|td)\b)[^>]*>/gi, '')
+    .replace(/\s(on\w+|style|srcset)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/\s(href|src)\s*=\s*("|')\s*(?!https:\/\/)[\s\S]*?\2/gi, '')
+    .replace(/\s(href|src)\s*=\s*(?!["'])(?:javascript:|data:)[^\s>]*/gi, '');
+}
 function readerFilter(member = false) {
   return { status: 'published', visibility: { $in: member ? ['public', 'members'] : ['public'] } };
 }
@@ -22,7 +29,7 @@ function articleInput(body = {}) {
     const error = new Error('Enter a title, category, content, valid visibility/status, and HTTPS resource links.');
     error.status = 400; throw error;
   }
-  return { title: title.trim(), category: category.trim(), content: content.trim(), visibility, status,
+  return { title: title.trim(), category: category.trim(), content: sanitizeContent(content.trim()), visibility, status,
     resources: resources.map(r => ({ label: r.label.trim(), url: r.url, type: r.type })) };
 }
 module.exports = { readerFilter, articleInput, safeResourceUrl };
