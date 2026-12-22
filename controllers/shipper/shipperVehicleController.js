@@ -24,6 +24,20 @@ const VEHICLE_IMAGE_TRANSFORMATION = [
   },
 ];
 
+const getVehicleImageUrl = (image) => {
+  if (!image?.public_id) return image?.url || "";
+  return cloudinary.url(image.public_id, {
+    secure: true,
+    transformation: VEHICLE_IMAGE_TRANSFORMATION,
+  });
+};
+
+const normalizeVehicleImages = (images = []) =>
+  images.map((image) => {
+    const imageData = typeof image.toObject === "function" ? image.toObject() : image;
+    return { ...imageData, url: getVehicleImageUrl(imageData) };
+  });
+
 // ====================================================
 // ADD VEHICLE
 // ====================================================
@@ -85,7 +99,7 @@ exports.addVehicle = async (req, res) => {
 
         imageArray.push({
           public_id: result.public_id,
-          url: result.secure_url,
+          url: getVehicleImageUrl(result),
         });
       }
     }
@@ -141,6 +155,10 @@ exports.getMyVehicles = async (req, res) => {
       .populate("driver", "name email phone isActive")
       .sort({ createdAt: -1 })
       .lean();
+
+    vehicles.forEach((vehicle) => {
+      vehicle.images = normalizeVehicleImages(vehicle.images);
+    });
 
     res.status(200).json({
       success: true,
@@ -235,7 +253,7 @@ exports.updateVehicle = async (req, res) => {
 
         newImages.push({
           public_id: result.public_id,
-          url: result.secure_url,
+          url: getVehicleImageUrl(result),
         });
       }
 
@@ -243,6 +261,8 @@ exports.updateVehicle = async (req, res) => {
     }
 
     vehicle.verificationStatus = "PENDING";
+
+    vehicle.images = normalizeVehicleImages(vehicle.images);
 
     await vehicle.save();
 
