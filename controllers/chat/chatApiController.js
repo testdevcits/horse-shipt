@@ -235,6 +235,7 @@ const uploadChatMedia = async (file) => {
     size: compressedBuffer.length,
   };
 };
+exports.uploadChatMedia = uploadChatMedia;
 
 exports.getOrCreateRoom = async (req, res) => {
   const trace = traceChatRequest(req, res, "getOrCreateRoom");

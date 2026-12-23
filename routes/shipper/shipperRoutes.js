@@ -380,7 +380,7 @@ router.get("/driver/me", driverAuth, getDriverDashboard);
 router.get("/driver/chat/shipments", driverAuth, getDriverChatShipments);
 router.post("/driver/chat/room", driverAuth, getOrCreateDriverChatRoom);
 router.get("/driver/chat/rooms/:roomId/messages", driverAuth, getDriverRoomMessages);
-router.post("/driver/chat/rooms/:roomId/messages", driverAuth, sendDriverRoomMessage);
+router.post("/driver/chat/rooms/:roomId/messages", driverAuth, chatUpload.single("image"), sendDriverRoomMessage);
 
 // PROFILE
 router.put(

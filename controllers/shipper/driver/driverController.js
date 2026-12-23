@@ -5,6 +5,7 @@ const ShipmentQuote = require("../../../models/shipper/ShipmentQuote");
 const ShipperVehicle = require("../../../models/shipper/ShipperVehicle");
 const ChatRoom = require("../../../models/chat/chatRoomModel");
 const Message = require("../../../models/chat/messageModel");
+const { uploadChatMedia } = require("../../chat/chatApiController");
 const jwt = require("jsonwebtoken");
 const cloudinary = require("../../../utils/cloudinary");
 const CustomerShipment = require("../../../models/customer/CustomerShipment");
@@ -832,7 +833,7 @@ exports.sendDriverRoomMessage = async (req, res) => {
     const driverId = req.driver._id;
     const messageText = String(req.body.message || "").trim();
 
-    if (!messageText) {
+    if (!messageText && !req.file) {
       return res.status(400).json({
         success: false,
         message: "Message is required",
@@ -865,12 +866,13 @@ exports.sendDriverRoomMessage = async (req, res) => {
       return res.status(403).json({ success: false, message: "Chat access has not started yet." });
     }
 
+    const mediaItem = req.file ? await uploadChatMedia(req.file) : null;
     const chatMessage = await Message.create({
       chatRoom: req.params.roomId,
       senderId: driverId,
       senderRole: "driver",
       message: messageText,
-      media: [],
+      media: mediaItem ? [mediaItem] : [],
     });
 
     await ChatRoom.findByIdAndUpdate(req.params.roomId, {
