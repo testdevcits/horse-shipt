@@ -56,8 +56,8 @@ const fileFilter = (req, file, cb) => {
 const upload = multer({
   storage,
   fileFilter,
-  // Contracts can be full signed agreements; allow up to 25 MB.
-  limits: { fileSize: 25 * 1024 * 1024 },
+  // Keep uploads below Vercel's opt-in 20 MiB request-body ceiling, leaving room for multipart fields.
+  limits: { fileSize: 18 * 1024 * 1024 },
 });
 
 module.exports = upload;

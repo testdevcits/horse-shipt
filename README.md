@@ -50,3 +50,8 @@ EMAIL_WORKER_CONCURRENCY=10
 ```
 
 Run the API and worker as separate processes (`npm start` and `npm run worker`). The worker owns trial-reminder scheduling in queue mode. If queue mode is disabled, email remains inline for local development.
+
+
+## Shipper offer contract uploads
+
+The optional shipper contract attached to an offer is limited to 18 MB so the complete multipart request stays below Vercel's 20 MiB request-body ceiling. On Vercel, enable Fluid Compute, use Performance (4 GB) function memory on an eligible Pro/Enterprise plan, set `VERCEL_SUPPORT_LARGE_REQUEST_BODY=1` for the deployment environment, and redeploy. Without that Vercel setting, the platform rejects requests over its default 4.5 MB limit before Express can return the app's detailed validation message. The frontend translates a 413 response into a clear size-limit message and suggests compressing the PDF.

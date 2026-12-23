@@ -13,7 +13,7 @@ const contractUpload = (req, res, next) => {
     if (err?.code === "LIMIT_FILE_SIZE") {
       return res.status(413).json({
         success: false,
-        message: "Contract file is too large. The maximum allowed size is 25 MB. Please compress the PDF and try again.",
+        message: "Contract file is too large. The maximum allowed size is 18 MB. Please compress the PDF and try again.",
       });
     }
     if (err) {
