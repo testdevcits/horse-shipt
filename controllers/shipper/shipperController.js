@@ -1,11 +1,19 @@
 const { apiResponse } = require("../../responses/api.response");
 const Shipper = require("../../models/shipper/shipperModel");
 const CustomerShipment = require("../../models/customer/CustomerShipment");
+const ShipperVehicle = require("../../models/shipper/ShipperVehicle");
 
 exports.toggleSelfDriver = async (req, res) => {
   try {
     const enabled = Boolean(req.body.enabled);
-    const shipper = await Shipper.findByIdAndUpdate(req.user._id || req.user.id, { selfDriverEnabled: enabled }, { new: true }).select("selfDriverEnabled");
+    const shipperId = req.user._id || req.user.id;
+    const shipper = await Shipper.findByIdAndUpdate(shipperId, { selfDriverEnabled: enabled }, { new: true }).select("selfDriverEnabled");
+    if (!enabled) {
+      await ShipperVehicle.updateMany(
+        { shipper: shipperId, driver: shipperId, currentShipment: null },
+        { $set: { driver: null, driverStatus: "AVAILABLE" } }
+      );
+    }
     return res.json({ success: true, selfDriverEnabled: shipper.selfDriverEnabled });
   } catch (error) { return res.status(500).json({ success: false, message: "Unable to update driver mode" }); }
 };
