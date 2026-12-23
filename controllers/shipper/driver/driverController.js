@@ -809,7 +809,12 @@ exports.getDriverRoomMessages = async (req, res) => {
       createdAt: 1,
     });
 
-    return res.status(200).json({ success: true, messages });
+    const enrichedMessages = await Promise.all(messages.map(async (message) => {
+      const Model = message.senderRole === "driver" ? Driver : message.senderRole === "shipper" ? Shipper : require("../../models/customer/customerModel");
+      const sender = await Model.findById(message.senderId).select("name firstName lastName profileImage profilePicture photo").lean();
+      return { ...message.toObject(), senderName: sender?.name || [sender?.firstName, sender?.lastName].filter(Boolean).join(" ") || (message.senderRole === "customer" ? "Customer" : message.senderRole === "shipper" ? "Shipper" : "Driver"), senderImage: sender?.profileImage || sender?.profilePicture || sender?.photo || null };
+    }));
+    return res.status(200).json({ success: true, messages: enrichedMessages });
   } catch (error) {
     
     return res.status(500).json({
