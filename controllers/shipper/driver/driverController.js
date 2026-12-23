@@ -619,7 +619,10 @@ exports.getDriverDashboard = async (req, res) => {
     let activeShipment = await ShipmentQuote.findOne({
       $or: [{ assignedDriver: driverId }, { "vehicle.driver": driverId }],
       isCancelled: { $ne: true },
-      tripStatus: { $in: ["notStarted", "started", "inTransit"] },
+      // An assigned quote may use different trip-status labels (for example
+      // `not_started` vs `notStarted`). Assignment is the source of truth here;
+      // only cancelled/completed shipments should be excluded.
+      status: { $nin: ["completed", "cancelled"] },
     })
       .select(
         "_id tripStatus totalPrice paymentStatus pickupTime estimatedArrivalTime transportType stallsRequired notes status isCancelled cancelledAt cancelReason"
