@@ -913,7 +913,7 @@ exports.sendDriverRoomMessage = async (req, res) => {
     
     return res.status(500).json({
       success: false,
-      message: "Failed to send message",
+      message: error.message || "Failed to send message",
     });
   }
 };
