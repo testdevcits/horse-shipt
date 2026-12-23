@@ -602,7 +602,11 @@ exports.getDriverDashboard = async (req, res) => {
 
     // ================= ALL SHIPMENTS =================
     let allShipments = await ShipmentQuote.find({
-      $or: [{ assignedDriver: driverId }, { "vehicle.driver": driverId }],
+      $or: [
+        { assignedDriver: driverId },
+        { "vehicle.driver": driverId },
+        ...(vehicle?.currentShipment ? [{ shipment: vehicle.currentShipment, vehicle: vehicle._id }] : []),
+      ],
       isCancelled: { $ne: true },
     })
       .sort({ updatedAt: -1 })
@@ -617,7 +621,11 @@ exports.getDriverDashboard = async (req, res) => {
 
     // ================= ACTIVE SHIPMENT =================
     let activeShipment = await ShipmentQuote.findOne({
-      $or: [{ assignedDriver: driverId }, { "vehicle.driver": driverId }],
+      $or: [
+        { assignedDriver: driverId },
+        { "vehicle.driver": driverId },
+        ...(vehicle?.currentShipment ? [{ shipment: vehicle.currentShipment, vehicle: vehicle._id }] : []),
+      ],
       isCancelled: { $ne: true },
       // An assigned quote may use different trip-status labels (for example
       // `not_started` vs `notStarted`). Assignment is the source of truth here;
