@@ -53,8 +53,12 @@ const uploadToCloudinary = async (file, type = "photo") => {
 
     return { url: result.secure_url, public_id: result.public_id };
   } catch (err) {
-    
-    return { url: null, public_id: null };
+    // Never silently turn an upload failure into a successful metadata update.
+    // Returning a null media object made the UI appear to save while deleting
+    // the only existing photo. Surface the upload error so the client can retry.
+    const uploadError = new Error(`Horse photo upload failed: ${err.message || "unknown error"}`);
+    uploadError.status = 502;
+    throw uploadError;
   }
 };
 
