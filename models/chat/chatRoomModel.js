@@ -39,5 +39,6 @@ const chatRoomSchema = new mongoose.Schema(
 );
 
 chatRoomSchema.index({ shipment: 1, "participants.userId": 1 });
+chatRoomSchema.index({ shipment: 1, "participants.userId": 1, "participants.role": 1 });
 
 module.exports = mongoose.model("ChatRoom", chatRoomSchema);

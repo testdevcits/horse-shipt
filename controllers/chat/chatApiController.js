@@ -414,8 +414,8 @@ exports.addAssignedDriverToRoom = async (req, res) => {
       senderId: shipperId,
       senderRole: "shipper",
       message: currentDriver
-        ? "Driver changed"
-        : "Driver added",
+        ? `Driver changed to ${assignedDriver?.name || "the assigned driver"}`
+        : `Driver added: ${assignedDriver?.name || "the assigned driver"}`,
     });
     room.lastMessage = message.message;
     room.lastMessageAt = message.createdAt;

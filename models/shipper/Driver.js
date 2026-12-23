@@ -106,6 +106,8 @@ const driverSchema = new mongoose.Schema(
 driverSchema.index({ "currentLocation.coordinates": "2dsphere" });
 
 // ================= PASSWORD HASH =================
+driverSchema.index({ shipper: 1, isActive: 1, driverStatus: 1 });
+
 driverSchema.pre("save", async function (next) {
   if (!this.isModified("password")) return next();
 

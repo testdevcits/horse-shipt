@@ -479,6 +479,14 @@ exports.assignDriverToVehicle = async (req, res) => {
     await vehicle.save();
     if (!isSelfDriver) await driver.save();
 
+    // Keep an accepted shipment in sync with the driver currently assigned to
+    // its vehicle. This prevents chat/driver dashboard from using a stale
+    // driver stored on the quote.
+    await ShipmentQuote.updateMany(
+      { vehicle: vehicleId, status: "accepted", isCancelled: { $ne: true } },
+      { $set: { assignedDriver: driverId } }
+    );
+
     // ================= POPULATE DRIVER =================
     const updatedVehicle = await ShipperVehicle.findById(vehicle._id).populate(
       "driver",
