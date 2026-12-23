@@ -605,7 +605,10 @@ exports.getDriverDashboard = async (req, res) => {
       $or: [
         { assignedDriver: driverId },
         { "vehicle.driver": driverId },
-        ...(vehicle?.currentShipment ? [{ shipment: vehicle.currentShipment, vehicle: vehicle._id }] : []),
+        ...(vehicle?.currentShipment ? [
+          { shipment: vehicle.currentShipment },
+          { _id: vehicle.currentShipment },
+        ] : []),
       ],
       isCancelled: { $ne: true },
     })
@@ -624,7 +627,10 @@ exports.getDriverDashboard = async (req, res) => {
       $or: [
         { assignedDriver: driverId },
         { "vehicle.driver": driverId },
-        ...(vehicle?.currentShipment ? [{ shipment: vehicle.currentShipment, vehicle: vehicle._id }] : []),
+        ...(vehicle?.currentShipment ? [
+          { shipment: vehicle.currentShipment },
+          { _id: vehicle.currentShipment },
+        ] : []),
       ],
       isCancelled: { $ne: true },
       // An assigned quote may use different trip-status labels (for example
