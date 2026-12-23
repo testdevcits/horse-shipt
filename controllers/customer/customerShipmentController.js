@@ -329,9 +329,12 @@ exports.createShipment = async (req, res) => {
       // ===== FILE HANDLER =====
       const handleFile = async (field, type) => {
         const key = `horses[${i}][${field}]`;
-        if (!fileMap[key]) return null;
+        // Accept both indexed multipart names and the single-horse fallback
+        // used by some browsers/forms.
+        const uploadedFile = fileMap[key] || (i === 0 ? fileMap[field] : null);
+        if (!uploadedFile) return null;
 
-        const file = fileMap[key];
+        const file = uploadedFile;
 
         if (getFileSizeBytes(file) > MAX_FILE_SIZE) {
           const error = new Error(`${field} too large (Max 5MB)`);
