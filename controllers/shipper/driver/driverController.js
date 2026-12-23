@@ -679,40 +679,42 @@ exports.getDriverDashboard = async (req, res) => {
 exports.getDriverChatShipments = async (req, res) => {
   try {
     const driverId = req.driver._id;
-
-    const quotes = await ShipmentQuote.find({
-      assignedDriver: driverId,
-      status: "accepted",
-      isCancelled: { $ne: true },
+    const rooms = await ChatRoom.find({
+      shipment: { $ne: null },
+      participants: { $elemMatch: { userId: driverId, role: "driver" } },
     })
-      .populate(
-        "shipment",
-        "_id shipmentCode pickupLocation deliveryLocation status pickupDate deliveryDate deliveredAt"
-      )
-      .populate("shipper", "_id name email profileImage profilePicture isLogin")
+      .populate("shipment", "_id shipmentCode pickupLocation deliveryLocation status pickupDate deliveryDate deliveredAt")
       .sort({ updatedAt: -1 })
       .lean();
 
-    const chats = (await Promise.all(quotes
-      .filter((quote) => quote.shipment && quote.shipper)
-      .map(async (quote) => ({
-        _id: quote.shipper._id,
-        name: quote.shipper.name || "Shipper",
-        email: quote.shipper.email,
-        profileImage: quote.shipper.profileImage,
-        profilePicture: quote.shipper.profilePicture,
-        isOnline: Boolean(quote.shipper.isLogin),
-        shipmentId: quote.shipment._id,
-        quoteId: quote._id,
-        shipmentCode: quote.shipment.shipmentCode,
-        chatTitle: `${quote.shipment.shipmentCode || "Shipment"} - ${
-          quote.shipment.pickupLocation || "Pickup"
-        } to ${quote.shipment.deliveryLocation || "Delivery"}`,
-        pickupLocation: quote.shipment.pickupLocation,
-        deliveryLocation: quote.shipment.deliveryLocation,
-        status: quote.tripStatus || quote.shipment.status,
-        isChatLocked: await isDriverChatLocked({ shipment: quote.shipment, quote }),
-      }))));
+    const chats = (await Promise.all(rooms
+      .filter((room) => room.shipment)
+      .map(async (room) => {
+        const shipperParticipant = room.participants.find((participant) => participant.role === "shipper");
+        const shipper = shipperParticipant
+          ? await Shipper.findById(shipperParticipant.userId).select("_id name email profileImage profilePicture isLogin").lean()
+          : null;
+        const quote = shipper
+          ? await ShipmentQuote.findOne({ shipment: room.shipment._id, shipper: shipper._id, status: "accepted", isCancelled: { $ne: true } }).lean()
+          : null;
+        if (!shipper) return null;
+        return {
+          _id: shipper._id,
+          name: shipper.name || "Shipper",
+          email: shipper.email,
+          profileImage: shipper.profileImage,
+          profilePicture: shipper.profilePicture,
+          isOnline: Boolean(shipper.isLogin),
+          shipmentId: room.shipment._id,
+          quoteId: quote?._id,
+          shipmentCode: room.shipment.shipmentCode,
+          chatTitle: `${room.shipment.shipmentCode || "Shipment"} - ${room.shipment.pickupLocation || "Pickup"} to ${room.shipment.deliveryLocation || "Delivery"}`,
+          pickupLocation: room.shipment.pickupLocation,
+          deliveryLocation: room.shipment.deliveryLocation,
+          status: quote?.tripStatus || room.shipment.status,
+          isChatLocked: await isDriverChatLocked({ shipment: room.shipment, quote }),
+        };
+      }))).filter(Boolean);
 
     return res.status(200).json({ success: true, chats });
   } catch (error) {
@@ -739,12 +741,16 @@ exports.getOrCreateDriverChatRoom = async (req, res) => {
       });
     }
 
-    const quote = await ShipmentQuote.findOne({
-      assignedDriver: driverId,
+    const roomParticipant = await ChatRoom.findOne({
       shipment: shipmentId,
-    })
-      .populate("shipment", "_id shipmentCode pickupLocation deliveryLocation status")
-      .populate("shipper", "_id name email profileImage profilePicture isLogin");
+      participants: { $elemMatch: { userId: driverId, role: "driver" } },
+    }).lean();
+    const shipperParticipant = roomParticipant?.participants?.find((participant) => participant.role === "shipper");
+    const quote = shipperParticipant
+      ? await ShipmentQuote.findOne({ shipment: shipmentId, shipper: shipperParticipant.userId, status: "accepted", isCancelled: { $ne: true } })
+          .populate("shipment", "_id shipmentCode pickupLocation deliveryLocation status")
+          .populate("shipper", "_id name email profileImage profilePicture isLogin")
+      : null;
 
     if (!quote || !quote.shipper || !quote.shipment) {
       return res.status(404).json({
