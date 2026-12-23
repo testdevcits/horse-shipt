@@ -50,7 +50,7 @@ const buildChatItem = async ({ shipment, customer, quoteStatus, shipperId }) => 
     ? await Driver.findById(assignedDriverId).select("_id name").lean()
     : null;
   const selfDriver = !driverRecord && assignedDriverId
-    ? await Shipper.findById(assignedDriverId).select("_id name").lean()
+    ? await Shipper.findOne({ _id: assignedDriverId, selfDriverEnabled: true }).select("_id name").lean()
     : null;
   const driver = driverRecord || selfDriver;
 

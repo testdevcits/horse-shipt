@@ -270,7 +270,7 @@ exports.getOrCreateRoom = async (req, res) => {
     const driverId = acceptedQuote?.vehicle?.driver || acceptedQuote?.assignedDriver || room.participants.find((participant) => participant.role === "driver")?.userId;
     const driverRecord = driverId ? await Driver.findById(driverId).select("_id name").lean() : null;
     const selfDriver = !driverRecord && driverId
-      ? await Shipper.findById(driverId).select("_id name").lean()
+      ? await Shipper.findOne({ _id: driverId, selfDriverEnabled: true }).select("_id name").lean()
       : null;
 
     return res.status(200).json({
@@ -389,7 +389,7 @@ exports.addAssignedDriverToRoom = async (req, res) => {
     const currentDriver = room.participants.find((participant) => participant.role === "driver");
     const assignedDriverRecord = await Driver.findById(assignedDriverId).select("_id name").lean();
     const assignedSelfDriver = !assignedDriverRecord
-      ? await Shipper.findById(assignedDriverId).select("_id name").lean()
+      ? await Shipper.findOne({ _id: assignedDriverId, selfDriverEnabled: true }).select("_id name").lean()
       : null;
     const assignedDriver = assignedDriverRecord || assignedSelfDriver;
     if (currentDriver && String(currentDriver.userId) === String(assignedDriverId)) {
