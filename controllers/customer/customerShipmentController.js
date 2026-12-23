@@ -331,7 +331,14 @@ exports.createShipment = async (req, res) => {
         const key = `horses[${i}][${field}]`;
         // Accept both indexed multipart names and the single-horse fallback
         // used by some browsers/forms.
-        const uploadedFile = fileMap[key] || (i === 0 ? fileMap[field] : null);
+        const uploadedFile =
+          fileMap[key] ||
+          (i === 0 ? fileMap[field] : null) ||
+          (field === "photo" && i === 0
+            ? (req.files || []).find((candidate) =>
+                String(candidate.mimetype || "").startsWith("image/")
+              )
+            : null);
         if (!uploadedFile) return null;
 
         const file = uploadedFile;
