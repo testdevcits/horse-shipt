@@ -43,9 +43,9 @@ const buildChatItem = async ({ shipment, customer, quoteStatus, shipperId }) => 
       status: "accepted",
       isCancelled: { $ne: true },
       assignedDriver: { $ne: null },
-    }).sort({ updatedAt: -1 }).select("assignedDriver").lean(),
+    }).populate("vehicle", "driver").sort({ updatedAt: -1 }).select("assignedDriver vehicle").lean(),
   ]);
-  const assignedDriverId = acceptedQuote?.assignedDriver;
+  const assignedDriverId = acceptedQuote?.vehicle?.driver || acceptedQuote?.assignedDriver;
   const driverRecord = assignedDriverId
     ? await Driver.findById(assignedDriverId).select("_id name").lean()
     : null;

@@ -266,8 +266,8 @@ exports.getOrCreateRoom = async (req, res) => {
       status: "accepted",
       isCancelled: { $ne: true },
       assignedDriver: { $ne: null },
-    }).sort({ updatedAt: -1 }).lean();
-    const driverId = acceptedQuote?.assignedDriver || room.participants.find((participant) => participant.role === "driver")?.userId;
+    }).populate("vehicle", "driver").sort({ updatedAt: -1 }).lean();
+    const driverId = acceptedQuote?.vehicle?.driver || acceptedQuote?.assignedDriver || room.participants.find((participant) => participant.role === "driver")?.userId;
     const driverRecord = driverId ? await Driver.findById(driverId).select("_id name").lean() : null;
     const selfDriver = !driverRecord && driverId
       ? await Shipper.findById(driverId).select("_id name").lean()
@@ -379,23 +379,24 @@ exports.addAssignedDriverToRoom = async (req, res) => {
       status: "accepted",
       isCancelled: { $ne: true },
       assignedDriver: { $ne: null },
-    }).sort({ updatedAt: -1 });
+    }).populate("vehicle", "driver").sort({ updatedAt: -1 });
 
-    if (!acceptedQuote?.assignedDriver) {
+    const assignedDriverId = acceptedQuote?.vehicle?.driver || acceptedQuote?.assignedDriver;
+    if (!assignedDriverId) {
       return res.status(400).json({ success: false, message: "Assign a driver to this shipment first." });
     }
 
     const currentDriver = room.participants.find((participant) => participant.role === "driver");
-    const assignedDriverRecord = await Driver.findById(acceptedQuote.assignedDriver).select("_id name").lean();
+    const assignedDriverRecord = await Driver.findById(assignedDriverId).select("_id name").lean();
     const assignedSelfDriver = !assignedDriverRecord
-      ? await Shipper.findById(acceptedQuote.assignedDriver).select("_id name").lean()
+      ? await Shipper.findById(assignedDriverId).select("_id name").lean()
       : null;
     const assignedDriver = assignedDriverRecord || assignedSelfDriver;
-    if (currentDriver && String(currentDriver.userId) === String(acceptedQuote.assignedDriver)) {
+    if (currentDriver && String(currentDriver.userId) === String(assignedDriverId)) {
       return res.status(200).json({
         success: true,
         message: "The assigned driver is already in this chat.",
-        driverId: String(acceptedQuote.assignedDriver),
+        driverId: String(assignedDriverId),
         driver: assignedDriver
           ? { _id: String(assignedDriver._id), name: assignedDriver.name, isSelfDriver: String(assignedDriver._id) === String(shipperId) }
           : null,
@@ -404,7 +405,7 @@ exports.addAssignedDriverToRoom = async (req, res) => {
     }
 
     room.participants = room.participants.filter((participant) => participant.role !== "driver");
-    room.participants.push({ userId: acceptedQuote.assignedDriver, role: "driver", joinedAt: new Date() });
+    room.participants.push({ userId: assignedDriverId, role: "driver", joinedAt: new Date() });
     await room.save();
 
 
@@ -431,7 +432,7 @@ exports.addAssignedDriverToRoom = async (req, res) => {
       });
       emitToUser(io, {
         role: "driver",
-        userId: String(acceptedQuote.assignedDriver),
+        userId: String(assignedDriverId),
         event: "horse_shipt:chat_message_created",
         payload: {
           shipmentId: String(room.shipment),
@@ -444,7 +445,7 @@ exports.addAssignedDriverToRoom = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Assigned driver added to this chat.",
-      driverId: String(acceptedQuote.assignedDriver),
+      driverId: String(assignedDriverId),
       driver: assignedDriver
         ? { _id: String(assignedDriver._id), name: assignedDriver.name, isSelfDriver: String(assignedDriver._id) === String(shipperId) }
         : null,
