@@ -85,6 +85,21 @@ const ensureDriverRoomParticipant = async ({ roomId, driverId }) => {
   return isCurrentlyAssigned ? room : null;
 };
 
+const isDriverChatLocked = async ({ shipment, shipmentId, quote }) => {
+  if (["delivered", "completed"].includes(shipment?.status)) return true;
+  const acceptedQuote = quote || await ShipmentQuote.findOne({
+    shipment: shipmentId || shipment?._id,
+    status: "accepted",
+  }).select("tripStatus deliveredAt taxInvoices payoutStatus").lean();
+  return Boolean(
+    acceptedQuote?.tripStatus === "completed" ||
+    acceptedQuote?.deliveredAt ||
+    acceptedQuote?.taxInvoices?.shipper?.url ||
+    acceptedQuote?.taxInvoices?.customer?.url ||
+    acceptedQuote?.payoutStatus === "transferred"
+  );
+};
+
 // ====================================================
 // DRIVER LOGIN
 // ====================================================
@@ -667,19 +682,20 @@ exports.getDriverChatShipments = async (req, res) => {
 
     const quotes = await ShipmentQuote.find({
       assignedDriver: driverId,
-      tripStatus: { $ne: "completed" },
+      status: "accepted",
+      isCancelled: { $ne: true },
     })
       .populate(
         "shipment",
-        "_id shipmentCode pickupLocation deliveryLocation status pickupDate deliveryDate"
+        "_id shipmentCode pickupLocation deliveryLocation status pickupDate deliveryDate deliveredAt"
       )
       .populate("shipper", "_id name email profileImage profilePicture isLogin")
       .sort({ updatedAt: -1 })
       .lean();
 
-    const chats = quotes
+    const chats = (await Promise.all(quotes
       .filter((quote) => quote.shipment && quote.shipper)
-      .map((quote) => ({
+      .map(async (quote) => ({
         _id: quote.shipper._id,
         name: quote.shipper.name || "Shipper",
         email: quote.shipper.email,
@@ -695,7 +711,8 @@ exports.getDriverChatShipments = async (req, res) => {
         pickupLocation: quote.shipment.pickupLocation,
         deliveryLocation: quote.shipment.deliveryLocation,
         status: quote.tripStatus || quote.shipment.status,
-      }));
+        isChatLocked: await isDriverChatLocked({ shipment: quote.shipment, quote }),
+      }))));
 
     return res.status(200).json({ success: true, chats });
   } catch (error) {
@@ -752,6 +769,7 @@ exports.getOrCreateDriverChatRoom = async (req, res) => {
       roomId: room._id,
       shipper: quote.shipper,
       shipment: quote.shipment,
+      isChatLocked: await isDriverChatLocked({ shipment: quote.shipment, quote }),
     });
   } catch (error) {
     
@@ -823,6 +841,13 @@ exports.sendDriverRoomMessage = async (req, res) => {
       return res.status(403).json({
         success: false,
         message: "You are not authorized to send messages in this chat",
+      });
+    }
+
+    if (await isDriverChatLocked({ shipmentId: room.shipment })) {
+      return res.status(403).json({
+        success: false,
+        message: "Chat is locked after shipment completion.",
       });
     }
 

@@ -413,8 +413,8 @@ exports.addAssignedDriverToRoom = async (req, res) => {
       senderId: shipperId,
       senderRole: "shipper",
       message: currentDriver
-        ? "The assigned driver has been updated and added to this shipment chat."
-        : "The assigned driver has been added to this shipment chat.",
+        ? "Driver changed"
+        : "Driver added",
     });
     room.lastMessage = message.message;
     room.lastMessageAt = message.createdAt;
@@ -496,7 +496,7 @@ exports.removeAssignedDriverFromRoom = async (req, res) => {
         chatRoom: room._id,
         senderId: shipperId,
         senderRole: "shipper",
-        message: "The assigned driver has been removed from this shipment chat.",
+        message: "Driver removed",
       });
       room.lastMessage = chatMessage.message;
       room.lastMessageAt = chatMessage.createdAt;

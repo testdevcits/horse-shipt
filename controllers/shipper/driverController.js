@@ -128,7 +128,6 @@ exports.getMyDrivers = async (req, res) => {
     const [drivers, total] = await Promise.all([
       Driver.find(filter)
         .select("-password")
-        .populate("assignedVehicles")
         .sort({ [sortField]: sortDirection })
         .skip(skip)
         .limit(limit)

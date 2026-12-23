@@ -1060,7 +1060,7 @@ exports.assignVehicleToQuote = async (req, res) => {
         room.participants.push({ userId: assignedDriver._id, role: "driver", joinedAt: new Date() });
         await room.save();
         if (!previousDriver || String(previousDriver.userId) !== String(assignedDriver._id)) {
-          await Message.create({ chatRoom: room._id, senderId: shipperId, senderRole: "shipper", message: previousDriver ? "Driver changed. The new driver has been added to this shipment chat." : "The assigned driver has been added to this shipment chat." });
+          await Message.create({ chatRoom: room._id, senderId: shipperId, senderRole: "shipper", message: previousDriver ? "Driver changed" : "Driver added" });
         }
       } else {
         const newRoom = await ChatRoom.create({
@@ -1075,7 +1075,7 @@ exports.assignVehicleToQuote = async (req, res) => {
           chatRoom: newRoom._id,
           senderId: shipperId,
           senderRole: "shipper",
-          message: "The assigned driver has been added to this shipment chat.",
+          message: "Driver added",
         });
       }
     }

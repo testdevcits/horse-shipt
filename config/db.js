@@ -39,6 +39,22 @@ const ensureQuoteIndexes = async (connection) => {
       { status: 1, amount: 1 },
       { name: "subscription_active_ledger_amount" }
     );
+    await connection.db.collection("shippervehicles").createIndex(
+      { shipper: 1, createdAt: -1 },
+      { name: "shipper_vehicles_recent" }
+    );
+    await connection.db.collection("drivers").createIndex(
+      { shipper: 1, createdAt: -1 },
+      { name: "shipper_drivers_recent" }
+    );
+    await connection.db.collection("usernotifications").createIndex(
+      { role: 1, user: 1, createdAt: -1 },
+      { name: "role_1_user_1_createdAt_-1" }
+    );
+    await connection.db.collection("usernotifications").createIndex(
+      { role: 1, user: 1, read: 1, createdAt: -1 },
+      { name: "role_1_user_1_read_1_createdAt_-1" }
+    );
   } catch (error) {
     if (error.codeName !== "NamespaceNotFound") {
       
