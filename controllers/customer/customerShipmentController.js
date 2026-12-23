@@ -1275,6 +1275,12 @@ exports.updateShipmentMetadataByCustomer = async (req, res) => {
       // Keep horse photos separate from certificate/document assets.
       const newPhoto = await handleFile("photo", "photo");
 
+      if (!newPhoto && !existingHorse?.photo?.url) {
+        const error = new Error(`Horse ${i + 1} photo is required`);
+        error.status = 400;
+        throw error;
+      }
+
       if (newCoggins) horseObj.documents.coggins = newCoggins;
       if (newHealth) horseObj.documents.healthCertificate = newHealth;
       if (newOther) horseObj.documents.other = newOther;
