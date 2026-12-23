@@ -1272,10 +1272,12 @@ exports.updateShipmentMetadataByCustomer = async (req, res) => {
       const newCoggins = await handleFile("cogins", "document");
       const newHealth = await handleFile("healthCertificate", "document");
       const newOther = await handleFile("otherDocuments", "document");
+      const newPhoto = await handleFile("photo", "image");
 
       if (newCoggins) horseObj.documents.coggins = newCoggins;
       if (newHealth) horseObj.documents.healthCertificate = newHealth;
       if (newOther) horseObj.documents.other = newOther;
+      if (newPhoto) horseObj.photo = newPhoto;
 
       updatedHorses.push(horseObj);
     }
