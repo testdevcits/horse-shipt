@@ -344,13 +344,12 @@ exports.getRoomMessages = async (req, res) => {
     messages.reverse();
 
     trace("history.loaded", { count: messages.length });
-    return res.status(200).json({
-      success: true,
-      messages: messages.map((message) => ({
-        ...message,
-        chatRoom: roomId,
-      })),
-    });
+    const enrichedMessages = await Promise.all(messages.map(async (message) => {
+      const Model = message.senderRole === "shipper" ? Shipper : message.senderRole === "driver" ? Driver : require("../../models/customer/customerModel");
+      const sender = await Model.findById(message.senderId).select("name firstName lastName profileImage profilePicture photo").lean();
+      return { ...message, chatRoom: roomId, senderName: sender?.name || [sender?.firstName, sender?.lastName].filter(Boolean).join(" ") || message.senderRole, senderImage: sender?.profileImage || sender?.profilePicture || sender?.photo || null };
+    }));
+    return res.status(200).json({ success: true, messages: enrichedMessages });
   } catch (error) {
     
     return res.status(error.statusCode || 500).json({
