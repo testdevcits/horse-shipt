@@ -75,14 +75,10 @@ const ensureDriverRoomParticipant = async ({ roomId, driverId }) => {
 
   if (!isParticipant) return null;
 
-  const isCurrentlyAssigned = await ShipmentQuote.exists({
-    shipment: room.shipment,
-    assignedDriver: driverId,
-    status: "accepted",
-    isCancelled: { $ne: true },
-  });
-
-  return isCurrentlyAssigned ? room : null;
+  // Chat membership is the source of truth. A driver may be added to the
+  // shipment chat explicitly even when the quote/vehicle assignment fields
+  // have not yet synchronized.
+  return room;
 };
 
 const isDriverChatLocked = async ({ shipment, shipmentId, quote }) => {
