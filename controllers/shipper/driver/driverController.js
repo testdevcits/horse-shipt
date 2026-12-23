@@ -178,7 +178,8 @@ exports.getDriverAssignedShipments = async (req, res) => {
     const driverId = req.driver._id;
 
     const shipments = await ShipmentQuote.find({
-      assignedDriver: driverId,
+      $or: [{ assignedDriver: driverId }, { "vehicle.driver": driverId }],
+      isCancelled: { $ne: true },
     })
       .populate(
         "shipment",
@@ -600,7 +601,10 @@ exports.getDriverDashboard = async (req, res) => {
       );
 
     // ================= ALL SHIPMENTS =================
-    let allShipments = await ShipmentQuote.find({ assignedDriver: driverId })
+    let allShipments = await ShipmentQuote.find({
+      $or: [{ assignedDriver: driverId }, { "vehicle.driver": driverId }],
+      isCancelled: { $ne: true },
+    })
       .sort({ updatedAt: -1 })
       .select(
         "_id tripStatus totalPrice paymentStatus pickupTime estimatedArrivalTime transportType stallsRequired notes status isCancelled cancelledAt cancelReason"

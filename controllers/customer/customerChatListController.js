@@ -31,7 +31,7 @@ const getChatLockState = async (shipment) => {
   );
 };
 
-const buildChatItem = async ({ shipment, shipper, quoteStatus }) => {
+const buildChatItem = async ({ shipment, shipper, quoteStatus, driver }) => {
   const formatted = formatChatUser(shipper, "shipper");
   const isChatLocked = await getChatLockState(shipment);
 
@@ -48,6 +48,7 @@ const buildChatItem = async ({ shipment, shipper, quoteStatus }) => {
     chatTitle: `${shipment.shipmentCode || "Shipment"} - ${
       shipper.name || "Shipper"
     }`,
+    driver: driver ? { _id: driver._id, name: driver.name, profileImage: driver.profileImage } : null,
   };
 };
 
@@ -85,6 +86,7 @@ exports.getShippersForChat = async (req, res) => {
         "shipper",
         "_id name email profileImage profilePicture isLogin isActive"
       )
+      .populate("assignedDriver", "_id name profileImage")
       .sort({ updatedAt: -1 });
 
     const acceptedShipmentPairs = new Set(
@@ -120,6 +122,7 @@ exports.getShippersForChat = async (req, res) => {
             shipment: quote.shipment,
             shipper: quote.shipper,
             quoteStatus: quote.status,
+            driver: quote.assignedDriver,
           })
         ),
     ]);
