@@ -379,7 +379,7 @@ exports.updateDriverLocation = async (req, res) => {
 
     // ================= FIND ACTIVE SHIPMENT =================
     const activeShipment = await ShipmentQuote.findOne({
-      assignedDriver: driverId,
+      $or: [{ assignedDriver: driverId }, { "vehicle.driver": driverId }],
       tripStatus: { $in: ["started", "inTransit"] },
     });
 
@@ -617,7 +617,7 @@ exports.getDriverDashboard = async (req, res) => {
 
     // ================= ACTIVE SHIPMENT =================
     let activeShipment = await ShipmentQuote.findOne({
-      assignedDriver: driverId,
+      $or: [{ assignedDriver: driverId }, { "vehicle.driver": driverId }],
       isCancelled: { $ne: true },
       tripStatus: { $in: ["notStarted", "started", "inTransit"] },
     })
