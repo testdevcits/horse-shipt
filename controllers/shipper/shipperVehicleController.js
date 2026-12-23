@@ -17,8 +17,8 @@ const VEHICLE_IMAGE_TRANSFORMATION = [
   {
     width: 1600,
     height: 1200,
-    crop: "pad",
-    background: "rgb:e9e3d7",
+    crop: "fill",
+    gravity: "auto",
     quality: "auto",
     fetch_format: "auto",
   },
