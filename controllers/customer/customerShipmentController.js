@@ -41,13 +41,13 @@ const uploadToCloudinary = async (file, type = "photo") => {
       result = await cloudinary.uploader.upload(dataUri, {
         folder,
         resource_type: resourceType,
-        ...(resourceType === "image" ? { transformation: [{ width: 1024, height: 768, crop: "pad", background: "rgb:e9e3d7", gravity: "auto", quality: "auto", fetch_format: "auto" }] } : {}),
+        ...(resourceType === "image" ? { transformation: [{ width: 1024, height: 768, crop: "pad", background: "rgb:e9e3d7", gravity: "center", quality: "auto", fetch_format: "auto" }] } : {}),
       });
     } else if (file.path) {
       result = await cloudinary.uploader.upload(file.path, {
         folder,
         resource_type: resourceType,
-        ...(resourceType === "image" ? { transformation: [{ width: 1024, height: 768, crop: "pad", background: "rgb:e9e3d7", gravity: "auto", quality: "auto", fetch_format: "auto" }] } : {}),
+        ...(resourceType === "image" ? { transformation: [{ width: 1024, height: 768, crop: "pad", background: "rgb:e9e3d7", gravity: "center", quality: "auto", fetch_format: "auto" }] } : {}),
       });
     }
 

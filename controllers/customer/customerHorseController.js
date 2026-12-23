@@ -34,7 +34,7 @@ const uploadHorsePhoto = async (file) => {
       {
         folder: "horses/profiles/photos",
         resource_type: "image",
-        transformation: [{ width: 1024, height: 768, crop: "pad", background: "rgb:e9e3d7", gravity: "auto", quality: "auto", fetch_format: "auto" }],
+        transformation: [{ width: 1024, height: 768, crop: "pad", background: "rgb:e9e3d7", gravity: "center", quality: "auto", fetch_format: "auto" }],
       },
       (error, uploadResult) => {
         if (error) reject(error);
