@@ -1046,9 +1046,11 @@ exports.updateShipmentByCustomer = async (req, res) => {
 
       const handleFile = async (field, type) => {
         const key = `horses[${i}][${field}]`;
-        if (!fileMap[key]) return null;
-
-        const file = fileMap[key];
+        // Accept both the indexed field used by the UI and the legacy plain
+        // field name. This keeps image replacement working after an existing
+        // photo has been removed, even if a client sends `photo` directly.
+        const file = fileMap[key] || (i === 0 ? fileMap[field] : null);
+        if (!file) return null;
 
         if (getFileSizeBytes(file) > MAX_FILE_SIZE) {
           const error = new Error(`${field} too large (Max 5MB)`);
@@ -1254,9 +1256,8 @@ exports.updateShipmentMetadataByCustomer = async (req, res) => {
 
       const handleFile = async (field, type) => {
         const key = `horses[${i}][${field}]`;
-        if (!fileMap[key]) return null;
-
-        const file = fileMap[key];
+        const file = fileMap[key] || (i === 0 ? fileMap[field] : null);
+        if (!file) return null;
         if (getFileSizeBytes(file) > MAX_FILE_SIZE) {
           const error = new Error(`${field} too large (Max 5MB)`);
           error.status = 400;
